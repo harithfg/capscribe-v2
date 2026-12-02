@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F0F6FF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <title>CapScribe</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: linear-gradient(180deg, #F4F9FF 0%, #E8F2FF 100%);
+      color: #0F172A;
+      height: 100dvh;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .safe-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(0.85rem, env(safe-area-inset-bottom)); }
+    @keyframes pulse-ring {
+      0% { transform: scale(1); opacity: 0.55; }
+      100% { transform: scale(1.38); opacity: 0; }
+    }
+    .rec-pulse::before {
+      content: ''; position: absolute; inset: -4px; border-radius: 9999px;
+      border: 3px solid #3B82F6; animation: pulse-ring 1.3s ease-out infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .bar-animated {
+      background: linear-gradient(90deg, #1D4ED8 0%, #38BDF8 50%, #1D4ED8 100%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s linear infinite;
+    }
+    .spk-0 { --c: #1D4ED8; --bg: #EFF6FF; }
+    .spk-1 { --c: #0E7490; --bg: #ECFEFF; }
+    .spk-2 { --c: #4338CA; --bg: #EEF2FF; }
+    .spk-3 { --c: #0F766E; --bg: #F0FDFA; }
+    .spk-4 { --c: #7C3AED; --bg: #F5F3FF; }
+    .spk-5 { --c: #475569; --bg: #F8FAFC; }
+  </style>
+</head>
+<body class="flex flex-col">
+
+  <!-- Mode Hemat Layar Overlay -->
+  <div id="dimOverlay" class="hidden fixed inset-0 z-50 bg-black text-slate-500 flex flex-col items-center justify-center p-6 text-center select-none">
+    <div class="w-3 h-3 rounded-full bg-rose-600 animate-pulse mb-4"></div>
+    <p class="text-xs uppercase tracking-widest text-slate-600">Mode Hemat Layar • Mic Aktif</p>
+    <div id="dimTimer" class="font-mono text-4xl font-bold text-slate-400 mt-2">00:00:00</div>
+    <p class="text-xs text-slate-600 mt-5 max-w-xs">Jangan tekan tombol kunci layar HP agar browser tidak memutus mikrofon.</p>
+    <button id="exitDimBtn" type="button" class="mt-8 px-6 py-3 rounded-full border border-slate-800 text-slate-400 text-xs font-semibold hover:bg-slate-900">
+      Buka Layar
+    </button>
+  </div>
+
+  <!-- Slide-out Side Drawer (Past Sessions / Record / Options) -->
+  <div id="drawerBackdrop" class="hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] transition-opacity"></div>
+  <aside id="sideDrawer" class="fixed top-0 left-0 bottom-0 z-50 w-[82%] max-w-[320px] bg-white shadow-2xl rounded-r-3xl transform -translate-x-full transition-transform duration-250 flex flex-col safe-top safe-bottom">
+    <!-- Drawer Header -->
+    <div class="px-5 pt-3 pb-4 flex items-center gap-3 border-b border-slate-100">
+      <div class="w-11 h-11 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <div class="font-extrabold text-slate-900 text-lg leading-tight">CapScribe</div>
+        <div class="text-xs text-slate-500">Recorder, caption & summary</div>
+      </div>
+    </div>
+
+    <!-- Drawer Content -->
+    <div class="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+      <!-- Past sessions tree -->
+      <div>
+        <div class="flex items-center justify-between px-2 mb-2">
+          <div class="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
+            <span>🕒</span><span>Past sessions</span>
+          </div>
+          <span id="drawerCount" class="text-[11px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">0</span>
+        </div>
+        <input id="historySearch" type="search" placeholder="Cari rekaman..."
+          class="w-full mb-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <div id="drawerSessionList" class="ml-3 pl-3 border-l-2 border-slate-200 space-y-1.5"></div>
+      </div>
+
+      <!-- Primary Record Action -->
+      <button id="drawerRecordBtn" type="button"
+        class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-blue-50 text-blue-800 font-bold text-sm hover:bg-blue-100 transition-colors">
+        <span>🎙</span><span>Record New Session</span>
+      </button>
+
+      <!-- Options Button -->
+      <button id="drawerOptionsBtn" type="button"
+        class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-slate-700 font-semibold text-sm hover:bg-slate-100 transition-colors">
+        <span>🎛</span><span>Options & Pengaturan</span>
+      </button>
+
+      <!-- Install PWA Button -->
+      <button id="installAppBtn" type="button"
+        class="hidden w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800">
+        <span>📲</span><span>Install App ke Home Screen</span>
+      </button>
+    </div>
+
+    <div id="drawerStorageInfo" class="px-5 py-3 border-t border-slate-100 text-[11px] text-slate-400">
+      0 MB tersimpan di perangkat
+    </div>
+  </aside>
+
+  <!-- Options Bottom Sheet / Modal -->
+  <div id="optionsModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[88dvh] overflow-y-auto shadow-2xl safe-bottom">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="font-extrabold text-slate-900 text-base">🎛 Options & Audio</h2>
+        <button id="closeOptionsBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold text-sm">✕</button>
+      </div>
+
+      <div>
+        <label for="termsInput" class="block text-xs font-bold text-slate-500 uppercase mb-1">Topik & Istilah Kuliah (Keyterms)</label>
+        <textarea id="termsInput" rows="2"
+          class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">algoritma, mikrokontroler, sistem digital, rangkaian listrik, transistor, resistor, kapasitor, induktor, osilator, sinyal analog, sinyal digital, Arduino, ESP32</textarea>
+      </div>
+
+      <div>
+        <span class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Bahasa Kuliah</span>
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button type="button" data-lang="id" class="lang-btn py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm">🇮🇩 Indo</button>
+          <button type="button" data-lang="en" class="lang-btn py-1.5 rounded-lg text-xs font-bold text-slate-600">🇬🇧 Inggris</button>
+          <button type="button" data-lang="multi" class="lang-btn py-1.5 rounded-lg text-xs font-bold text-slate-600">🌐 Campuran</button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <label class="flex items-center justify-between bg-blue-50/70 border border-blue-100 rounded-xl px-3.5 py-2.5 cursor-pointer">
+          <div>
+            <div class="text-xs font-bold text-slate-800">Bedakan pembicara</div>
+            <div class="text-[11px] text-slate-500">Otomatis tandai ★ Dosen</div>
+          </div>
+          <input id="diarizeToggle" type="checkbox" checked class="w-4 h-4 accent-blue-600" />
+        </label>
+
+        <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+          <span class="text-xs font-bold text-slate-700">Perkiraan Pembicara</span>
+          <select id="expectedSpeakersSelect" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold">
+            <option value="auto">Otomatis</option>
+            <option value="2">2 Orang (Dosen + 1)</option>
+            <option value="2-4">2–4 Orang (Diskusi)</option>
+          </select>
+        </div>
+
+        <label class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 cursor-pointer">
+          <div>
+            <div class="text-xs font-bold text-slate-800">Mode Ruangan Bising</div>
+            <div class="text-[11px] text-slate-500">MATI = Raw Mic (pisah pembicara paling akurat)</div>
+          </div>
+          <input id="noiseFilterToggle" type="checkbox" class="w-4 h-4 accent-blue-600" />
+        </label>
+      </div>
+
+      <div>
+        <label for="micSelect" class="block text-xs font-bold text-slate-500 uppercase mb-1">🎙 Sumber Mikrofon</label>
+        <select id="micSelect" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
+          <option value="">Mikrofon Default (Murni Mic, Non-Internal)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="engineSelect" class="block text-xs font-bold text-slate-500 uppercase mb-1">Mesin Transkripsi</label>
+        <select id="engineSelect" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
+          <option value="auto">Otomatis (AssemblyAI → Deepgram V2 → Groq)</option>
+          <option value="assemblyai">AssemblyAI saja (Terbaik pisah pembicara)</option>
+          <option value="deepgram">Deepgram Nova-3 (Diarizer V2)</option>
+          <option value="groq">Groq Whisper (Tanpa pisah pembicara)</option>
+        </select>
+      </div>
+
+      <button id="saveOptionsBtn" type="button" class="w-full py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm">
+        Selesai
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div class="w-full max-w-md mx-auto flex-1 flex flex-col px-4 safe-top overflow-hidden">
+
+    <!-- Top Bar -->
+    <header class="flex items-center justify-between py-2 shrink-0">
+      <button id="openDrawerBtn" type="button" aria-label="Menu"
+        class="w-10 h-10 rounded-full bg-white border border-blue-100 shadow-sm flex items-center justify-center text-slate-700 hover:bg-blue-50 active:scale-95 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+      </button>
+
+      <div class="font-extrabold text-slate-900 text-lg tracking-tight">CapScribe</div>
+
+      <div id="statusPill" class="px-3 py-1 rounded-full bg-white border border-slate-200 shadow-sm flex items-center gap-1.5 text-xs font-bold text-slate-600">
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span id="statusText">SIAP</span>
+      </div>
+    </header>
+
+    <!-- Recovery Banner -->
+    <div id="recoverBanner" class="hidden mb-2 bg-sky-100 border border-sky-300 text-sky-900 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs shrink-0">
+      <span>💾 Rekaman terpotong ditemukan</span>
+      <div class="flex gap-1.5 shrink-0">
+        <button id="recoverBtn" type="button" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold">Pulihkan</button>
+        <button id="discardRecoverBtn" type="button" class="px-2 py-1 rounded-lg border border-sky-400">Buang</button>
+      </div>
+    </div>
+
+    <!-- Title & Date Row -->
+    <div class="flex items-start justify-between gap-2 pt-1 shrink-0">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-1.5">
+          <input id="lectureTitleInput" type="text" value="Recording_01"
+            class="bg-transparent font-extrabold text-xl text-slate-900 focus:outline-none focus:bg-white/80 focus:px-2 rounded-lg w-full truncate" />
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+          <span id="lectureDateLabel"></span>
+          <span>•</span>
+          <button id="quickOptionsBtn" type="button" class="text-blue-600 font-semibold hover:underline" title="Ubah bahasa/topik">
+            <span id="activeLangTag">🇮🇩 ID</span>
+          </button>
+        </div>
+      </div>
+      <button id="editTitleBtn" type="button" class="w-9 h-9 rounded-full hover:bg-white/80 flex items-center justify-center text-slate-500 shrink-0" title="Ubah Judul">
+        ✎
+      </button>
+    </div>
+
+    <!-- Big Timer & Symmetric Waveform -->
+    <div class="py-3 text-center shrink-0">
+      <div id="recTimer" class="font-mono text-4xl sm:text-[42px] font-extrabold tracking-tight text-slate-900 leading-none">
+        00:00:00
+      </div>
+      <!-- 21 Symmetric Waveform Bars -->
+      <div id="waveformBars" class="h-11 mt-3 flex items-center justify-center gap-[4px]" aria-hidden="true"></div>
+    </div>
+
+    <!-- Center Card: Voice Monitor / Transcript / Summary -->
+    <main class="flex-1 min-h-0 bg-white rounded-3xl border border-blue-100/90 shadow-sm flex flex-col overflow-hidden">
+      <!-- Card Header -->
+      <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <span id="cardModeLabel" class="text-[11px] font-extrabold tracking-wider uppercase text-slate-500">VOICE MONITOR</span>
+          <div id="viewSwitchPills" class="hidden inline-flex bg-slate-100 p-0.5 rounded-lg">
+            <button id="viewTransBtn" type="button" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-white text-blue-700 shadow-sm">Transkrip</button>
+            <button id="viewSumBtn" type="button" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold text-slate-600">Ringkasan</button>
+          </div>
+        </div>
+        <button id="micModePill" type="button" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold">
+          Raw Mic (Akurat)
+        </button>
+      </div>
+
+      <!-- Progress Bars (Transcribe / Summarize) -->
+      <div id="progressPanel" class="hidden px-4 py-2.5 bg-blue-50 border-b border-blue-100 space-y-1.5 shrink-0">
+        <div class="flex items-center justify-between text-xs font-bold text-blue-900">
+          <span id="progressStageText">Memproses...</span>
+          <span id="progressPctText" class="font-mono">0%</span>
+        </div>
+        <div class="w-full h-2 bg-blue-100 rounded-full overflow-hidden">
+          <div id="progressBarFill" class="h-full bar-animated rounded-full transition-all duration-300" style="width:0%"></div>
+        </div>
+        <div id="progressSubText" class="text-[11px] text-blue-700"></div>
+      </div>
+
+      <!-- Error / Notice Strip -->
+      <div id="alertStrip" class="hidden mx-4 mt-3 rounded-xl px-3 py-2 text-xs shrink-0"></div>
+
+      <!-- Card Body (Scrollable) -->
+      <div id="cardBody" class="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+
+        <!-- View 1: Pre-transcribe Monitor / Audio Preview -->
+        <div id="monitorView" class="space-y-3">
+          <div id="voiceCueBox" class="rounded-2xl bg-slate-50 border border-slate-100 p-3.5 text-sm text-slate-600 leading-relaxed">
+            Tekan tombol biru di bawah untuk mulai merekam kuliah, atau tekan ikon 📁 di kanan untuk unggah file audio.
+          </div>
+
+          <div id="audioPreviewBox" class="hidden rounded-2xl bg-emerald-50/70 border border-emerald-200 p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold text-emerald-900">
+              <span id="audioPreviewStatus">✓ Tersimpan di Past sessions</span>
+              <a id="downloadRawAudio" href="#" download="rekaman.webm" class="text-emerald-700 hover:underline">⬇ Audio</a>
+            </div>
+            <audio id="audioPreview" controls class="w-full h-9"></audio>
+          </div>
+
+          <div id="bookmarksBox" class="hidden space-y-1.5">
+            <div class="text-[11px] font-bold uppercase text-slate-400">🔖 Penanda Momen Penting</div>
+            <div id="bookmarkChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- View 2: Transcript Reader -->
+        <div id="transcriptView" class="hidden space-y-3">
+          <!-- Mini Player + Focus Dosen + Speaker Chips -->
+          <div class="space-y-2 pb-2 border-b border-slate-100">
+            <audio id="readerAudio" controls class="w-full h-8"></audio>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div id="speakerChips" class="flex flex-wrap gap-1.5"></div>
+              <button id="focusDosenBtn" type="button"
+                class="hidden px-2.5 py-1 rounded-lg border border-blue-200 bg-white text-[11px] font-bold text-blue-700">
+                🎯 Fokus Dosen
+              </button>
+            </div>
+          </div>
+          <div id="transcriptList" class="space-y-2.5"></div>
+          <!-- Export Strip -->
+          <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
+            <button id="copyBtn" type="button" class="flex-1 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">📋 Salin</button>
+            <button id="txtBtn" type="button" class="flex-1 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">⬇ .TXT</button>
+            <button id="docxBtn" type="button" class="flex-1 py-2 rounded-xl border border-blue-200 bg-blue-50 text-xs font-bold text-blue-700 hover:bg-blue-100">⬇ .DOCX</button>
+          </div>
+        </div>
+
+        <!-- View 3: Summary Reader -->
+        <div id="summaryView" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-blue-900">✨ Ringkasan Materi Kuliah</span>
+            <div class="flex gap-2">
+              <button id="regenSumBtn" type="button" class="text-xs font-semibold text-slate-500 hover:underline">↻ Ulang</button>
+              <button id="copySummaryBtn" type="button" class="text-xs font-bold text-blue-700 hover:underline">📋 Salin</button>
+            </div>
+          </div>
+          <div id="summaryCard" class="text-sm text-slate-800 leading-relaxed space-y-2"></div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Bottom Transport Controls + Primary Pill -->
+    <footer class="pt-3 safe-bottom space-y-3 shrink-0">
+      <div class="flex items-center justify-center gap-6">
+        <!-- Pause / Resume (or Dim Screen shortcut when recording? Let's put Pause/Resume here!) -->
+        <button id="pauseBtn" type="button" disabled title="Jeda / Lanjutkan"
+          class="w-12 h-12 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-700 disabled:opacity-40 active:scale-95 transition">
+          <span id="pauseIcon" class="text-sm font-black">⏸</span>
+        </button>
+
+        <!-- Hero Record / Stop Button -->
+        <button id="recordBtn" type="button" aria-label="Rekam atau Berhenti"
+          class="relative w-16 h-16 rounded-full bg-white border-[4px] border-blue-500 shadow-lg flex items-center justify-center active:scale-95 transition">
+          <span id="recInnerShape" class="w-6 h-6 rounded-full bg-blue-600 transition-all"></span>
+        </button>
+
+        <!-- Right Circle: Bookmark (during recording) OR Upload File (when idle) -->
+        <input id="fileInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg" class="hidden" />
+        <button id="rightActionBtn" type="button" title="Unggah Audio / Tandai Momen"
+          class="w-12 h-12 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-700 active:scale-95 transition">
+          <span id="rightActionIcon" class="text-base">📁</span>
+        </button>
+      </div>
+
+      <!-- Mode Hemat Layar pill while recording -->
+      <div id="dimShortcutWrap" class="hidden text-center">
+        <button id="enterDimBtn" type="button" class="px-3.5 py-1 rounded-full bg-slate-900 text-white text-[11px] font-semibold">
+          🌙 Mode Hemat Layar (Tetap Rekam)
+        </button>
+      </div>
+
+      <!-- Full-width Bottom Pill Button -->
+      <button id="primaryCtaBtn" type="button" disabled
+        class="w-full py-3.5 rounded-full bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 disabled:text-slate-500 text-white font-bold text-sm shadow-md active:scale-[0.99] transition flex items-center justify-center gap-2">
+        <span id="primaryCtaLabel">Rekam atau unggah audio dulu</span>
+      </button>
+    </footer>
+
+  </div>
+
+  <script>
+    const state = {
+      lang: 'id',
+      currentRecordId: null,
+      audioBlob: null,
+      audioName: 'rekaman.webm',
+      audioUrl: '',
+      durationSec: 0,
+      mediaRecorder: null,
+      isPaused: false,
+      chunks: [],
+      rawStream: null,
+      timerId: null,
+      seconds: 0,
+      audioCtx: null,
+      analyserId: null,
+      wakeLock: null,
+      deferredInstall: null,
+      bookmarks: [],
+      blocks: [],
+      speakers: [],
+      primarySpeaker: null,
+      focusDosenOnly: false,
+      speakerNames: {},
+      engineUsed: '',
+      notice: '',
+      summaryText: '',
+      activeReaderTab: 'transcript',
+      isBusy: false,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // Build 21 symmetric waveform bars
+    const BAR_COUNT = 21;
+    const BASE_HEIGHTS = [16, 22, 30, 42, 32, 54, 72, 46, 86, 62, 100, 62, 86, 46, 72, 54, 32, 42, 30, 22, 16];
+    const wfWrap = $('waveformBars');
+    const wfBars = [];
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'w-1 rounded-full bg-blue-400/50 transition-all duration-75';
+      bar.style.height = `${Math.max(15, BASE_HEIGHTS[i] * 0.35)}%`;
+      wfWrap.appendChild(bar);
+      wfBars.push(bar);
+    }
+
+    function setIdleWaveform() {
+      wfBars.forEach((b, i) => {
+        b.className = 'w-1 rounded-full bg-blue-400/45 transition-all duration-200';
+        b.style.height = `${Math.max(16, BASE_HEIGHTS[i] * 0.38)}%`;
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // PWA & Install
+    // -----------------------------------------------------------------------
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      state.deferredInstall = e;
+      $('installAppBtn').classList.remove('hidden');
+      $('installAppBtn').classList.add('flex');
+    });
+
+    $('installAppBtn').addEventListener('click', async () => {
+      if (!state.deferredInstall) return;
+      state.deferredInstall.prompt();
+      await state.deferredInstall.userChoice;
+      state.deferredInstall = null;
+      $('installAppBtn').classList.add('hidden');
+    });
+
+    // -----------------------------------------------------------------------
+    // Drawer & Options Sheet
+    // -----------------------------------------------------------------------
+    function openDrawer() {
+      renderDrawerSessions();
+      $('drawerBackdrop').classList.remove('hidden');
+      $('sideDrawer').classList.remove('-translate-x-full');
+    }
+    function closeDrawer() {
+      $('sideDrawer').classList.add('-translate-x-full');
+      $('drawerBackdrop').classList.add('hidden');
+    }
+    $('openDrawerBtn').addEventListener('click', openDrawer);
+    $('drawerBackdrop').addEventListener('click', closeDrawer);
+
+    function openOptions() {
+      closeDrawer();
+      $('optionsModal').classList.remove('hidden');
+    }
+    function closeOptions() {
+      $('optionsModal').classList.add('hidden');
+      updateMicModeUI();
+    }
+    $('drawerOptionsBtn').addEventListener('click', openOptions);
+    $('quickOptionsBtn').addEventListener('click', openOptions);
+    $('closeOptionsBtn').addEventListener('click', closeOptions);
+    $('saveOptionsBtn').addEventListener('click', closeOptions);
+    $('micModePill').addEventListener('click', openOptions);
+
+    // -----------------------------------------------------------------------
+    // IndexedDB (v2)
+    // -----------------------------------------------------------------------
+    const IDB_NAME = 'capscribe_backup';
+    const IDB_VERSION = 2;
+    const STORE_BACKUP = 'recording';
+    const STORE_LECTURES = 'lectures';
+
+    function openAppDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_BACKUP)) db.createObjectStore(STORE_BACKUP);
+          if (!db.objectStoreNames.contains(STORE_LECTURES)) {
+            const store = db.createObjectStore(STORE_LECTURES, { keyPath: 'id' });
+            store.createIndex('createdAt', 'createdAt', { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveBackupChunks(chunks, mime, seconds) {
+      try {
+        const db = await openAppDB();
+        db.transaction(STORE_BACKUP, 'readwrite').objectStore(STORE_BACKUP).put({ chunks, mime, seconds, ts: Date.now() }, 'latest');
+      } catch (_) {}
+    }
+
+    async function loadBackup() {
+      try {
+        const db = await openAppDB();
+        return await new Promise((resolve) => {
+          const req = db.transaction(STORE_BACKUP, 'readonly').objectStore(STORE_BACKUP).get('latest');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) { return null; }
+    }
+
+    async function clearBackup() {
+      try {
+        const db = await openAppDB();
+        db.transaction(STORE_BACKUP, 'readwrite').objectStore(STORE_BACKUP).delete('latest');
+      } catch (_) {}
+    }
+
+    async function putLecture(record) {
+      const db = await openAppDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_LECTURES, 'readwrite');
+        tx.objectStore(STORE_LECTURES).put(record);
+        tx.oncomplete = () => resolve(record);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getLecture(id) {
+      const db = await openAppDB();
+      return new Promise((resolve) => {
+        const req = db.transaction(STORE_LECTURES, 'readonly').objectStore(STORE_LECTURES).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function getAllLectures() {
+      try {
+        const db = await openAppDB();
+        return await new Promise((resolve) => {
+          const req = db.transaction(STORE_LECTURES, 'readonly').objectStore(STORE_LECTURES).getAll();
+          req.onsuccess = () => {
+            const rows = req.result || [];
+            rows.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            resolve(rows);
+          };
+          req.onerror = () => resolve([]);
+        });
+      } catch (_) { return []; }
+    }
+
+    async function deleteLecture(id) {
+      const db = await openAppDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction(STORE_LECTURES, 'readwrite');
+        tx.objectStore(STORE_LECTURES).delete(id);
+        tx.oncomplete = () => resolve();
+      });
+    }
+
+    async function updateCurrentLectureInDB(patch) {
+      if (!state.currentRecordId) return;
+      const existing = await getLecture(state.currentRecordId);
+      if (!existing) return;
+      await putLecture({ ...existing, ...patch });
+    }
+
+    loadBackup().then((bak) => {
+      if (bak && bak.chunks && bak.chunks.length > 0) {
+        $('recoverBanner').classList.remove('hidden');
+        $('recoverBtn').onclick = async () => {
+          const blob = new Blob(bak.chunks, { type: bak.mime || 'audio/webm' });
+          const ext = (bak.mime || '').includes('mp4') ? 'mp4' : 'webm';
+          await createAndLoadNewRecording(blob, `pulihan_${Date.now()}.${ext}`, bak.seconds || 0, []);
+          await clearBackup();
+          $('recoverBanner').classList.add('hidden');
+        };
+        $('discardRecoverBtn').onclick = () => {
+          clearBackup();
+          $('recoverBanner').classList.add('hidden');
+        };
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // Drawer Past Sessions Render
+    // -----------------------------------------------------------------------
+    async function renderDrawerSessions() {
+      const all = await getAllLectures();
+      $('drawerCount').textContent = String(all.length);
+      const totalBytes = all.reduce((s, r) => s + (r.audioBlob?.size || 0), 0);
+      $('drawerStorageInfo').textContent = `${all.length} sesi • ${(totalBytes / (1024 * 1024)).toFixed(1)} MB tersimpan lokal`;
+
+      const q = $('historySearch').value.trim().toLowerCase();
+      const filtered = !q ? all : all.filter(r =>
+        (r.title || '').toLowerCase().includes(q) ||
+        (r.summaryText || '').toLowerCase().includes(q) ||
+        (r.blocks || []).some(b => (b.text || '').toLowerCase().includes(q))
+      );
+
+      const wrap = $('drawerSessionList');
+      if (!filtered.length) {
+        wrap.innerHTML = '<div class="text-xs text-slate-400 py-2">Belum ada sesi tersimpan.</div>';
+        return;
+      }
+
+      wrap.innerHTML = '';
+      filtered.forEach(rec => {
+        const active = rec.id === state.currentRecordId;
+        const row = document.createElement('div');
+        row.className = `group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl cursor-pointer transition ${
+          active ? 'bg-blue-50 text-blue-900' : 'hover:bg-slate-50 text-slate-800'
+        }`;
+        const d = new Date(rec.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        const badge = rec.transcribed ? '✓' : '•';
+        row.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold truncate">${badge} ${escapeHtml(rec.title || 'Recording')}</div>
+            <div class="text-[11px] text-slate-400">${d}${rec.durationSec ? ' • ' + fmtTime(rec.durationSec) : ''}</div>
+          </div>
+          <button type="button" class="del-btn px-1.5 py-1 text-xs text-slate-400 hover:text-rose-600" title="Hapus">🗑</button>
+        `;
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.del-btn')) return;
+          loadLectureIntoWorkspace(rec);
+          closeDrawer();
+        });
+        row.querySelector('.del-btn').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (!confirm(`Hapus "${rec.title}"?`)) return;
+          await deleteLecture(rec.id);
+          if (state.currentRecordId === rec.id) resetWorkspace();
+          renderDrawerSessions();
+        });
+        wrap.appendChild(row);
+      });
+    }
+
+    $('historySearch').addEventListener('input', () => renderDrawerSessions());
+    $('drawerRecordBtn').addEventListener('click', () => {
+      resetWorkspace();
+      closeDrawer();
+    });
+
+    // -----------------------------------------------------------------------
+    // Helpers
+    // -----------------------------------------------------------------------
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(h)}:${pad(m)}:${pad(r)}`;
+    }
+
+    function fmtShortTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function showAlert(msg, kind = 'error') {
+      const box = $('alertStrip');
+      if (!msg) { box.classList.add('hidden'); return; }
+      box.textContent = msg;
+      box.className = kind === 'warn'
+        ? 'mx-4 mt-3 rounded-xl px-3 py-2 text-xs shrink-0 bg-amber-50 border border-amber-200 text-amber-900'
+        : 'mx-4 mt-3 rounded-xl px-3 py-2 text-xs shrink-0 bg-rose-50 border border-rose-200 text-rose-800';
+    }
+
+    function setStatusPill(mode) {
+      const pill = $('statusPill');
+      const dot = $('statusDot');
+      const txt = $('statusText');
+      if (mode === 'rec') {
+        pill.className = 'px-3 py-1 rounded-full bg-rose-50 border border-rose-200 shadow-sm flex items-center gap-1.5 text-xs font-extrabold text-rose-600';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-600 animate-pulse';
+        txt.textContent = 'REC';
+      } else if (mode === 'paused') {
+        pill.className = 'px-3 py-1 rounded-full bg-amber-50 border border-amber-200 shadow-sm flex items-center gap-1.5 text-xs font-extrabold text-amber-700';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        txt.textContent = 'JEDA';
+      } else if (mode === 'saved') {
+        pill.className = 'px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 shadow-sm flex items-center gap-1.5 text-xs font-bold text-emerald-700';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        txt.textContent = 'TERSIMPAN';
+      } else {
+        pill.className = 'px-3 py-1 rounded-full bg-white border border-slate-200 shadow-sm flex items-center gap-1.5 text-xs font-bold text-slate-600';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        txt.textContent = 'SIAP';
+      }
+    }
+
+    function updateMicModeUI() {
+      const noisy = $('noiseFilterToggle').checked;
+      $('micModePill').textContent = noisy ? 'Noise filter ON' : 'Raw Mic (Akurat)';
+      $('micModePill').className = noisy
+        ? 'px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[11px] font-semibold'
+        : 'px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold';
+    }
+
+    function setLanguagePill(lang) {
+      state.lang = lang;
+      document.querySelectorAll('.lang-btn').forEach(b => {
+        b.className = b.dataset.lang === lang
+          ? 'lang-btn py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm'
+          : 'lang-btn py-1.5 rounded-lg text-xs font-bold text-slate-600';
+      });
+      $('activeLangTag').textContent = lang === 'en' ? '🇬🇧 EN' : lang === 'multi' ? '🌐 Campuran' : '🇮🇩 ID';
+    }
+    document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => setLanguagePill(b.dataset.lang)));
+
+    function updatePrimaryCTA() {
+      const btn = $('primaryCtaBtn');
+      const lbl = $('primaryCtaLabel');
+      const isRec = state.mediaRecorder && (state.mediaRecorder.state === 'recording' || state.mediaRecorder.state === 'paused');
+
+      if (state.isBusy || isRec) {
+        btn.disabled = true;
+        lbl.textContent = isRec ? 'Sedang merekam...' : 'Sedang memproses...';
+        return;
+      }
+      if (!state.audioBlob) {
+        btn.disabled = true;
+        lbl.textContent = 'Rekam atau unggah audio dulu';
+        return;
+      }
+      btn.disabled = false;
+      if (state.blocks.length === 0) {
+        lbl.textContent = '⚡ Transcribe Recording';
+      } else if (!state.summaryText) {
+        lbl.textContent = '✨ Summary';
+      } else if (state.activeReaderTab === 'transcript') {
+        lbl.textContent = '✨ Lihat Summary';
+      } else {
+        lbl.textContent = '📄 Lihat Transkrip';
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Init Date & Server Health
+    // -----------------------------------------------------------------------
+    $('lectureDateLabel').textContent = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    getAllLectures().then(rows => {
+      $('lectureTitleInput').value = `Recording_${String(rows.length + 1).padStart(2, '0')}`;
+    });
+
+    fetch('/api/health').then(r => r.json()).then(h => {
+      if (!h.assemblyai_ready && !h.deepgram_ready && !h.groq_ready) {
+        showAlert('API key server belum diisi (ASSEMBLYAI_API_KEY / DEEPGRAM_API_KEY / GROQ_API_KEY).');
+      }
+    }).catch(() => {});
+
+    // -----------------------------------------------------------------------
+    // Mic Enumeration & Wake Lock
+    // -----------------------------------------------------------------------
+    const LOOPBACK_KEYWORDS = ['stereo mix', 'what u hear', 'wave out', 'cable output', 'blackhole', 'soundflower', 'monitor of'];
+
+    async function refreshMicList() {
+      try {
+        if (!navigator.mediaDevices?.enumerateDevices) return;
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const mics = devices.filter(d => d.kind === 'audioinput');
+        const sel = $('micSelect');
+        const prev = sel.value;
+        sel.innerHTML = '';
+
+        const realMics = mics.filter(m => !LOOPBACK_KEYWORDS.some(kw => (m.label || '').toLowerCase().includes(kw)));
+        const list = realMics.length ? realMics : mics;
+        if (!list.length || !list.some(m => m.label)) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'Mikrofon Default (Murni Mic)';
+          sel.appendChild(opt);
+          return;
+        }
+        list.forEach((m, i) => {
+          const opt = document.createElement('option');
+          opt.value = m.deviceId;
+          opt.textContent = m.label || `Mikrofon ${i + 1}`;
+          sel.appendChild(opt);
+        });
+        if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+      } catch (_) {}
+    }
+    refreshMicList();
+
+    async function acquireWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !state.wakeLock) {
+          state.wakeLock = await navigator.wakeLock.request('screen');
+          state.wakeLock.addEventListener('release', () => { state.wakeLock = null; });
+        }
+      } catch (_) {}
+    }
+    function releaseWakeLock() {
+      if (state.wakeLock) { state.wakeLock.release().catch(() => {}); state.wakeLock = null; }
+    }
+    document.addEventListener('visibilitychange', () => {
+      const rec = state.mediaRecorder && state.mediaRecorder.state === 'recording';
+      if (document.visibilityState === 'hidden' && rec) {
+        showAlert('Anda sempat keluar aplikasi saat merekam. Gunakan Mode Hemat Layar & jangan kunci layar.', 'warn');
+      } else if (document.visibilityState === 'visible' && rec) {
+        acquireWakeLock();
+      }
+    });
+
+    $('enterDimBtn').addEventListener('click', () => $('dimOverlay').classList.remove('hidden'));
+    $('exitDimBtn').addEventListener('click', () => $('dimOverlay').classList.add('hidden'));
+
+    // -----------------------------------------------------------------------
+    // Recording Pipeline (128kbps Mono Raw Mic + Read-only Visualizer)
+    // -----------------------------------------------------------------------
+    function pickMimeType() {
+      for (const t of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg']) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+      }
+      return '';
+    }
+
+    function cleanupAudioPipeline() {
+      if (state.analyserId) cancelAnimationFrame(state.analyserId);
+      state.analyserId = null;
+      if (state.audioCtx) state.audioCtx.close().catch(() => {});
+      state.audioCtx = null;
+      if (state.rawStream) state.rawStream.getTracks().forEach(t => t.stop());
+      state.rawStream = null;
+      releaseWakeLock();
+      setIdleWaveform();
+      $('dimOverlay').classList.add('hidden');
+      $('dimShortcutWrap').classList.add('hidden');
+    }
+
+    async function setupVisualizerAndOptionalFilter(rawStream, useNoiseFilter) {
+      let recordStream = rawStream;
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioContext();
+        if (ctx.state === 'suspended') await ctx.resume();
+        state.audioCtx = ctx;
+        const src = ctx.createMediaStreamSource(rawStream);
+
+        let visSource = src;
+        if (useNoiseFilter) {
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 85;
+          hp.Q.value = 0.707;
+          src.connect(hp);
+          const dest = ctx.createMediaStreamDestination();
+          hp.connect(dest);
+          recordStream = dest.stream;
+          visSource = hp;
+        }
+
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 64;
+        visSource.connect(analyser);
+        const bins = new Uint8Array(analyser.frequencyBinCount);
+
+        let quietFrames = 0;
+        const tick = () => {
+          if (state.isPaused) {
+            state.analyserId = requestAnimationFrame(tick);
+            return;
+          }
+          analyser.getByteFrequencyData(bins);
+          let sum = 0;
+          for (let i = 0; i < bins.length; i++) sum += bins[i];
+          const avg = sum / bins.length;
+
+          wfBars.forEach((bar, i) => {
+            const dist = Math.abs(i - 10) / 10;
+            const binVal = bins[(i * 2) % bins.length] || avg;
+            const energy = Math.min(100, Math.max(14, (binVal * 0.45 + avg * 0.75) * (1.15 - dist * 0.55)));
+            bar.className = 'w-1 rounded-full bg-blue-500 transition-all duration-75';
+            bar.style.height = `${Math.round(energy)}%`;
+          });
+
+          if (avg < 4) quietFrames++;
+          else quietFrames = 0;
+
+          if (quietFrames > 90) {
+            $('voiceCueBox').textContent = '🔇 Suara sangat pelan — arahkan mikrofon lebih dekat ke dosen.';
+          } else if (avg >= 10) {
+            $('voiceCueBox').textContent = '🎙 Suara terdeteksi jelas! Tekan 🔖 di kanan bawah untuk menandai momen penting.';
+          }
+          state.analyserId = requestAnimationFrame(tick);
+        };
+        tick();
+      } catch (_) {
+        recordStream = rawStream;
+      }
+      return recordStream;
+    }
+
+    $('recordBtn').addEventListener('click', async () => {
+      if (state.mediaRecorder && (state.mediaRecorder.state === 'recording' || state.mediaRecorder.state === 'paused')) {
+        state.mediaRecorder.stop();
+        return;
+      }
+      if (state.isBusy) return;
+      showAlert('');
+
+      try {
+        const useFilter = $('noiseFilterToggle').checked;
+        const chosenMicId = $('micSelect').value;
+        const constraints = {
+          echoCancellation: useFilter,
+          noiseSuppression: useFilter,
+          autoGainControl: false,
+          channelCount: 1,
+        };
+        if (chosenMicId) constraints.deviceId = { exact: chosenMicId };
+
+        let rawStream;
+        try {
+          rawStream = await navigator.mediaDevices.getUserMedia({ audio: constraints });
+        } catch (_) {
+          rawStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+
+        refreshMicList();
+        await acquireWakeLock();
+
+        state.rawStream = rawStream;
+        state.chunks = [];
+        state.bookmarks = [];
+        state.isPaused = false;
+        state.blocks = [];
+        state.summaryText = '';
+        switchCardView('monitor');
+
+        const recordStream = await setupVisualizerAndOptionalFilter(rawStream, useFilter);
+        const mime = pickMimeType();
+        const opts = mime ? { mimeType: mime, audioBitsPerSecond: 128000 } : { audioBitsPerSecond: 128000 };
+        let recorder;
+        try {
+          recorder = new MediaRecorder(recordStream, opts);
+        } catch (_) {
+          recorder = mime ? new MediaRecorder(recordStream, { mimeType: mime }) : new MediaRecorder(recordStream);
+        }
+        state.mediaRecorder = recorder;
+
+        recorder.ondataavailable = (ev) => {
+          if (ev.data.size > 0) {
+            state.chunks.push(ev.data);
+            saveBackupChunks(state.chunks, recorder.mimeType || mime || 'audio/webm', state.seconds);
+          }
+        };
+
+        recorder.onstop = async () => {
+          clearInterval(state.timerId);
+          cleanupAudioPipeline();
+
+          $('recordBtn').classList.remove('rec-pulse');
+          $('recInnerShape').className = 'w-6 h-6 rounded-full bg-blue-600 transition-all';
+          $('pauseBtn').disabled = true;
+          $('pauseIcon').textContent = '⏸';
+          $('rightActionIcon').textContent = '📁';
+
+          const finalMime = recorder.mimeType || mime || 'audio/webm';
+          const ext = finalMime.includes('mp4') ? 'mp4' : finalMime.includes('ogg') ? 'ogg' : 'webm';
+          const blob = new Blob(state.chunks, { type: finalMime });
+          if (blob.size < 800) {
+            setStatusPill('idle');
+            showAlert('Rekaman terlalu singkat atau kosong.');
+            updatePrimaryCTA();
+            return;
+          }
+          await clearBackup();
+          await createAndLoadNewRecording(blob, `kuliah_${Date.now()}.${ext}`, state.seconds, state.bookmarks);
+        };
+
+        recorder.start(5000);
+        state.seconds = 0;
+        $('recTimer').textContent = '00:00:00';
+        $('dimTimer').textContent = '00:00:00';
+        state.timerId = setInterval(() => {
+          if (!state.isPaused) {
+            state.seconds += 1;
+            const t = fmtTime(state.seconds);
+            $('recTimer').textContent = t;
+            $('dimTimer').textContent = t;
+          }
+        }, 1000);
+
+        setStatusPill('rec');
+        $('recordBtn').classList.add('rec-pulse');
+        $('recInnerShape').className = 'w-5 h-5 rounded-md bg-blue-600 transition-all';
+        $('pauseBtn').disabled = typeof recorder.pause !== 'function';
+        $('rightActionIcon').textContent = '🔖';
+        $('dimShortcutWrap').classList.remove('hidden');
+        $('audioPreviewBox').classList.add('hidden');
+        $('bookmarksBox').classList.add('hidden');
+        $('voiceCueBox').textContent = '🎙 Merekam audio kuliah (128 kbps)... Tekan 🔖 untuk menandai momen penting.';
+        updatePrimaryCTA();
+      } catch (_) {
+        showAlert('Mikrofon tidak bisa diakses. Izinkan akses mikrofon di browser atau unggah file audio.');
+      }
+    });
+
+    $('pauseBtn').addEventListener('click', () => {
+      const rec = state.mediaRecorder;
+      if (!rec) return;
+      if (rec.state === 'recording' && typeof rec.pause === 'function') {
+        rec.pause();
+        state.isPaused = true;
+        setStatusPill('paused');
+        $('pauseIcon').textContent = '▶';
+        $('voiceCueBox').textContent = '⏸ Rekaman dijeda. Tekan ▶ untuk melanjutkan atau ■ untuk selesai.';
+      } else if (rec.state === 'paused' && typeof rec.resume === 'function') {
+        rec.resume();
+        state.isPaused = false;
+        setStatusPill('rec');
+        $('pauseIcon').textContent = '⏸';
+        $('voiceCueBox').textContent = '🎙 Melanjutkan rekaman...';
+      }
+    });
+
+    $('rightActionBtn').addEventListener('click', () => {
+      const rec = state.mediaRecorder;
+      if (rec && (rec.state === 'recording' || rec.state === 'paused')) {
+        const mark = `${fmtShortTime(state.seconds)}`;
+        state.bookmarks.push(mark);
+        renderBookmarks();
+      } else if (!state.isBusy) {
+        $('fileInput').click();
+      }
+    });
+
+    $('fileInput').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      await createAndLoadNewRecording(f, f.name, 0, [], f.name.replace(/\.[^/.]+$/, ''));
+      e.target.value = '';
+    });
+
+    function renderBookmarks() {
+      if (!state.bookmarks.length) {
+        $('bookmarksBox').classList.add('hidden');
+        return;
+      }
+      $('bookmarksBox').classList.remove('hidden');
+      $('bookmarkChips').innerHTML = state.bookmarks.map(bm =>
+        `<span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">🔖 ${escapeHtml(bm)}</span>`
+      ).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // Workspace State Transitions
+    // -----------------------------------------------------------------------
+    function setAudioObjectUrl(blob) {
+      if (state.audioUrl) URL.revokeObjectURL(state.audioUrl);
+      state.audioUrl = URL.createObjectURL(blob);
+      $('audioPreview').src = state.audioUrl;
+      $('readerAudio').src = state.audioUrl;
+      $('downloadRawAudio').href = state.audioUrl;
+      $('downloadRawAudio').download = state.audioName;
+    }
+
+    async function createAndLoadNewRecording(blob, filename, durationSec, bookmarks, customTitle = '') {
+      const all = await getAllLectures();
+      const title = customTitle || `Recording_${String(all.length + 1).padStart(2, '0')}`;
+      const id = `rec_${Date.now()}`;
+      const rec = {
+        id,
+        title,
+        createdAt: Date.now(),
+        durationSec: durationSec || 0,
+        audioBlob: blob,
+        audioName: filename,
+        lang: state.lang,
+        terms: $('termsInput').value,
+        diarize: $('diarizeToggle').checked,
+        bookmarks: bookmarks || [],
+        transcribed: false,
+        blocks: [],
+        speakers: [],
+        primarySpeaker: null,
+        speakerNames: {},
+        engineUsed: '',
+        notice: '',
+        summaryText: '',
+      };
+      await putLecture(rec);
+      loadLectureIntoWorkspace(rec);
+    }
+
+    function loadLectureIntoWorkspace(rec) {
+      state.currentRecordId = rec.id;
+      state.audioBlob = rec.audioBlob;
+      state.audioName = rec.audioName || 'rekaman.webm';
+      state.durationSec = rec.durationSec || 0;
+      state.bookmarks = rec.bookmarks || [];
+      state.lang = rec.lang || 'id';
+      setLanguagePill(state.lang);
+      if (rec.terms !== undefined) $('termsInput').value = rec.terms;
+      $('diarizeToggle').checked = rec.diarize !== false;
+
+      $('lectureTitleInput').value = rec.title || 'Recording';
+      $('lectureDateLabel').textContent = new Date(rec.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+      $('recTimer').textContent = fmtTime(state.durationSec);
+
+      if (rec.audioBlob) setAudioObjectUrl(rec.audioBlob);
+
+      state.blocks = rec.blocks || [];
+      state.speakers = rec.speakers || [];
+      state.primarySpeaker = rec.primarySpeaker ?? null;
+      state.speakerNames = rec.speakerNames || {};
+      state.engineUsed = rec.engineUsed || '';
+      state.notice = rec.notice || '';
+      state.summaryText = rec.summaryText || '';
+      state.focusDosenOnly = false;
+
+      setStatusPill('saved');
+      showAlert(state.notice, 'warn');
+
+      if (rec.transcribed && state.blocks.length) {
+        renderSpeakerChips();
+        renderTranscript();
+        if (state.summaryText) $('summaryCard').innerHTML = formatSummaryHtml(state.summaryText);
+        switchCardView('transcript');
+      } else {
+        $('audioPreviewBox').classList.remove('hidden');
+        $('voiceCueBox').textContent = 'Audio siap! Tekan tombol "Transcribe Recording" di bawah untuk menghasilkan teks & pisahkan pembicara.';
+        renderBookmarks();
+        switchCardView('monitor');
+      }
+      updatePrimaryCTA();
+    }
+
+    async function resetWorkspace() {
+      const all = await getAllLectures();
+      state.currentRecordId = null;
+      state.audioBlob = null;
+      state.blocks = [];
+      state.speakers = [];
+      state.bookmarks = [];
+      state.summaryText = '';
+      state.notice = '';
+      $('lectureTitleInput').value = `Recording_${String(all.length + 1).padStart(2, '0')}`;
+      $('lectureDateLabel').textContent = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+      $('recTimer').textContent = '00:00:00';
+      $('audioPreviewBox').classList.add('hidden');
+      $('bookmarksBox').classList.add('hidden');
+      $('voiceCueBox').textContent = 'Tekan tombol biru di bawah untuk mulai merekam kuliah, atau tekan ikon 📁 di kanan untuk unggah file audio.';
+      setStatusPill('idle');
+      showAlert('');
+      switchCardView('monitor');
+      updatePrimaryCTA();
+    }
+
+    function switchCardView(mode) {
+      $('monitorView').classList.toggle('hidden', mode !== 'monitor');
+      $('transcriptView').classList.toggle('hidden', mode !== 'transcript');
+      $('summaryView').classList.toggle('hidden', mode !== 'summary');
+
+      if (mode === 'monitor') {
+        $('cardModeLabel').textContent = 'VOICE MONITOR';
+        $('cardModeLabel').classList.remove('hidden');
+        $('viewSwitchPills').classList.add('hidden');
+      } else {
+        state.activeReaderTab = mode;
+        $('cardModeLabel').classList.add('hidden');
+        $('viewSwitchPills').classList.remove('hidden');
+        $('viewTransBtn').className = mode === 'transcript'
+          ? 'px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-white text-blue-700 shadow-sm'
+          : 'px-2.5 py-0.5 rounded-md text-[11px] font-bold text-slate-600';
+        $('viewSumBtn').className = mode === 'summary'
+          ? 'px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-white text-blue-700 shadow-sm'
+          : 'px-2.5 py-0.5 rounded-md text-[11px] font-bold text-slate-600';
+      }
+      updatePrimaryCTA();
+    }
+
+    $('viewTransBtn').addEventListener('click', () => switchCardView('transcript'));
+    $('viewSumBtn').addEventListener('click', () => {
+      if (state.summaryText) switchCardView('summary');
+      else runSummarize();
+    });
+
+    $('editTitleBtn').addEventListener('click', () => { $('lectureTitleInput').focus(); $('lectureTitleInput').select(); });
+    $('lectureTitleInput').addEventListener('input', (e) => {
+      updateCurrentLectureInDB({ title: e.target.value.trim() || 'Recording' });
+    });
+
+    // -----------------------------------------------------------------------
+    // Transcript Rendering, Tap-to-Seek, Speaker Rename & Focus Dosen
+    // -----------------------------------------------------------------------
+    function getSpeakerLabel(spk) {
+      if (spk == null) return '';
+      return state.speakerNames[spk] || `Pembicara ${spk}`;
+    }
+
+    function getVisibleBlocks() {
+      if (!state.focusDosenOnly || state.primarySpeaker == null) return state.blocks;
+      return state.blocks.filter(b => b.speaker === state.primarySpeaker);
+    }
+
+    function renderTranscript() {
+      const visible = getVisibleBlocks();
+      const list = $('transcriptList');
+      list.innerHTML = '';
+      visible.forEach(b => {
+        const spk = b.speaker;
+        const colorClass = spk ? `spk-${(spk - 1) % 6}` : 'spk-0';
+        const isDosen = spk != null && spk === state.primarySpeaker;
+        const card = document.createElement('div');
+        card.className = `${colorClass} rounded-r-2xl border-l-4 p-3 cursor-pointer hover:opacity-95 transition`;
+        card.style.borderColor = 'var(--c)';
+        card.style.background = 'var(--bg)';
+        card.title = 'Ketuk untuk putar audio di detik ini';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            ${spk ? `<span class="font-bold text-xs" style="color:var(--c)">${isDosen ? '★ ' : ''}${escapeHtml(getSpeakerLabel(spk))}</span>` : '<span></span>'}
+            <span class="text-[11px] text-slate-500 font-mono">▶ ${fmtShortTime(b.start)}</span>
+          </div>
+          <p class="text-slate-800 text-[13.5px] leading-relaxed">${escapeHtml(b.text)}</p>
+        `;
+        card.addEventListener('click', () => {
+          const aud = $('readerAudio');
+          if (aud && aud.src) {
+            aud.currentTime = Math.max(0, b.start);
+            aud.play().catch(() => {});
+          }
+        });
+        list.appendChild(card);
+      });
+    }
+
+    function renderSpeakerChips() {
+      const wrap = $('speakerChips');
+      wrap.innerHTML = '';
+      const focusBtn = $('focusDosenBtn');
+      if (state.speakers.length > 1 && state.primarySpeaker != null) {
+        focusBtn.classList.remove('hidden');
+        focusBtn.textContent = state.focusDosenOnly ? '🎯 Fokus Dosen: ON' : '🎯 Fokus Dosen';
+        focusBtn.className = state.focusDosenOnly
+          ? 'px-2.5 py-1 rounded-lg bg-blue-600 text-[11px] font-bold text-white'
+          : 'px-2.5 py-1 rounded-lg border border-blue-200 bg-white text-[11px] font-bold text-blue-700';
+      } else {
+        focusBtn.classList.add('hidden');
+      }
+
+      state.speakers.forEach(spk => {
+        const isPrimary = spk === state.primarySpeaker;
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
+          isPrimary ? 'bg-blue-50 border-blue-400 text-blue-800' : 'bg-slate-50 border-slate-200 text-slate-700'
+        }`;
+        chip.textContent = `${isPrimary ? '★' : '☆'} ${getSpeakerLabel(spk)}`;
+        chip.title = 'Ketuk untuk ubah nama / tandai sebagai Dosen';
+        chip.addEventListener('click', () => {
+          const next = prompt(`Ubah nama untuk "${getSpeakerLabel(spk)}" (kosongkan jika hanya ingin menandai sebagai Dosen):`, getSpeakerLabel(spk));
+          if (next !== null) {
+            if (next.trim()) state.speakerNames[spk] = next.trim();
+            state.primarySpeaker = spk;
+            renderSpeakerChips();
+            renderTranscript();
+            updateCurrentLectureInDB({ primarySpeaker: spk, speakerNames: state.speakerNames });
+          }
+        });
+        wrap.appendChild(chip);
+      });
+    }
+
+    $('focusDosenBtn').addEventListener('click', () => {
+      state.focusDosenOnly = !state.focusDosenOnly;
+      renderSpeakerChips();
+      renderTranscript();
+    });
+
+    // -----------------------------------------------------------------------
+    // Primary CTA Handler: Transcribe <-> Summary
+    // -----------------------------------------------------------------------
+    $('primaryCtaBtn').addEventListener('click', () => {
+      if (!state.audioBlob || state.isBusy) return;
+      if (state.blocks.length === 0) {
+        runTranscribe();
+      } else if (!state.summaryText) {
+        runSummarize();
+      } else if (state.activeReaderTab === 'transcript') {
+        switchCardView('summary');
+      } else {
+        switchCardView('transcript');
+      }
+    });
+
+    function uploadAndTranscribeWithProgress(formData) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        let procTimer = null;
+        let pct = 5;
+        const startTs = Date.now();
+
+        $('progressPanel').classList.remove('hidden');
+        $('progressBarFill').style.width = '5%';
+        $('progressPctText').textContent = '5%';
+        $('progressStageText').textContent = 'Mengunggah audio...';
+        $('progressSubText').textContent = '0d • Jangan tutup halaman';
+
+        const elapsedTimer = setInterval(() => {
+          const sec = Math.floor((Date.now() - startTs) / 1000);
+          $('progressSubText').textContent = `${sec}d • Jangan tutup halaman`;
+        }, 1000);
+
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable) {
+            const up = ev.loaded / ev.total;
+            pct = Math.max(5, Math.min(38, Math.round(up * 38)));
+            $('progressBarFill').style.width = `${pct}%`;
+            $('progressPctText').textContent = `${pct}%`;
+            if (up >= 1 && !procTimer) {
+              $('progressStageText').textContent = 'Mentranskripsi & memisahkan pembicara...';
+              procTimer = setInterval(() => {
+                pct = Math.min(94, pct + Math.max(1, (94 - pct) * 0.12));
+                const shown = Math.round(pct);
+                $('progressBarFill').style.width = `${shown}%`;
+                $('progressPctText').textContent = `${shown}%`;
+                if (shown > 72) $('progressStageText').textContent = 'Menyelaraskan pembicara & paragraf...';
+              }, 600);
+            }
+          }
+        };
+
+        xhr.onload = () => {
+          clearInterval(elapsedTimer);
+          if (procTimer) clearInterval(procTimer);
+          try {
+            const data = JSON.parse(xhr.responseText);
+            if (xhr.status >= 200 && xhr.status < 300) {
+              $('progressBarFill').style.width = '100%';
+              $('progressPctText').textContent = '100%';
+              $('progressStageText').textContent = '✓ Selesai!';
+              setTimeout(() => $('progressPanel').classList.add('hidden'), 500);
+              resolve(data);
+            } else {
+              $('progressPanel').classList.add('hidden');
+              reject(new Error(data.detail || `Error ${xhr.status}`));
+            }
+          } catch (_) {
+            $('progressPanel').classList.add('hidden');
+            reject(new Error('Respon server tidak valid.'));
+          }
+        };
+
+        xhr.onerror = () => {
+          clearInterval(elapsedTimer);
+          if (procTimer) clearInterval(procTimer);
+          $('progressPanel').classList.add('hidden');
+          reject(new Error('Koneksi terputus saat mengunggah audio.'));
+        };
+
+        xhr.open('POST', '/api/transcribe');
+        xhr.send(formData);
+      });
+    }
+
+    async function runTranscribe() {
+      state.isBusy = true;
+      showAlert('');
+      updatePrimaryCTA();
+
+      try {
+        const fd = new FormData();
+        fd.append('file', state.audioBlob, state.audioName);
+        fd.append('language', state.lang);
+        fd.append('terms', $('termsInput').value);
+        fd.append('diarize', $('diarizeToggle').checked ? 'true' : 'false');
+        fd.append('expected_speakers', $('expectedSpeakersSelect').value);
+        fd.append('engine', $('engineSelect').value);
+
+        const data = await uploadAndTranscribeWithProgress(fd);
+        state.blocks = data.blocks || [];
+        state.speakers = data.speakers || [];
+        state.primarySpeaker = data.primary_speaker ?? null;
+        state.engineUsed = data.engine_used || '';
+        state.notice = data.notice || '';
+        if (data.duration_s) {
+          state.durationSec = data.duration_s;
+          $('recTimer').textContent = fmtTime(state.durationSec);
+        }
+        state.speakerNames = {};
+        state.speakers.forEach(s => {
+          state.speakerNames[s] = (s === state.primarySpeaker) ? 'Dosen (Utama)' : `Pembicara ${s}`;
+        });
+
+        await updateCurrentLectureInDB({
+          title: $('lectureTitleInput').value.trim() || 'Recording',
+          durationSec: state.durationSec,
+          lang: state.lang,
+          terms: $('termsInput').value,
+          diarize: $('diarizeToggle').checked,
+          transcribed: true,
+          blocks: state.blocks,
+          speakers: state.speakers,
+          primarySpeaker: state.primarySpeaker,
+          speakerNames: state.speakerNames,
+          engineUsed: state.engineUsed,
+          notice: state.notice,
+        });
+
+        showAlert(state.notice, 'warn');
+        renderSpeakerChips();
+        renderTranscript();
+        switchCardView('transcript');
+      } catch (err) {
+        showAlert(err.message);
+      } finally {
+        state.isBusy = false;
+        updatePrimaryCTA();
+      }
+    }
+
+    function formatSummaryHtml(mdText) {
+      return mdText.split('\n').map(rawLine => {
+        const line = escapeHtml(rawLine.trim());
+        if (!line) return '<div class="h-1"></div>';
+        if (line.startsWith('### ')) return `<h3 class="font-bold text-blue-900 text-sm pt-2">${line.slice(4)}</h3>`;
+        const bolded = line.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+        if (bolded.startsWith('- ') || bolded.startsWith('* ')) {
+          return `<div class="pl-3 flex gap-2"><span class="text-blue-600">•</span><span>${bolded.slice(2)}</span></div>`;
+        }
+        return `<p>${bolded}</p>`;
+      }).join('');
+    }
+
+    async function runSummarize() {
+      const blocksToSum = getVisibleBlocks();
+      if (!blocksToSum.length) return;
+      state.isBusy = true;
+      showAlert('');
+      updatePrimaryCTA();
+
+      let pct = 12;
+      $('progressPanel').classList.remove('hidden');
+      $('progressBarFill').style.width = `${pct}%`;
+      $('progressPctText').textContent = `${pct}%`;
+      $('progressStageText').textContent = 'Menyiapkan materi dosen...';
+      $('progressSubText').textContent = 'Meringkas poin utama & istilah penting';
+
+      const timer = setInterval(() => {
+        pct = Math.min(92, pct + Math.max(2, (92 - pct) * 0.2));
+        const shown = Math.round(pct);
+        $('progressBarFill').style.width = `${shown}%`;
+        $('progressPctText').textContent = `${shown}%`;
+        if (shown > 60) $('progressStageText').textContent = 'Menyusun ringkasan belajar...';
+      }, 450);
+
+      const transcriptOnly = blocksToSum
+        .map(b => (b.speaker ? `${getSpeakerLabel(b.speaker)}: ` : '') + b.text)
+        .join('\n');
+
+      try {
+        const resp = await fetch('/api/summarize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            transcript: transcriptOnly,
+            terms: $('termsInput').value,
+            language: state.lang,
+            primary_speaker_name: state.primarySpeaker != null ? getSpeakerLabel(state.primarySpeaker) : '',
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Gagal membuat ringkasan.');
+
+        clearInterval(timer);
+        $('progressBarFill').style.width = '100%';
+        $('progressPctText').textContent = '100%';
+        $('progressStageText').textContent = '✓ Ringkasan siap!';
+        setTimeout(() => $('progressPanel').classList.add('hidden'), 450);
+
+        state.summaryText = data.summary;
+        $('summaryCard').innerHTML = formatSummaryHtml(data.summary);
+        await updateCurrentLectureInDB({ summaryText: state.summaryText });
+        switchCardView('summary');
+      } catch (err) {
+        clearInterval(timer);
+        $('progressPanel').classList.add('hidden');
+        showAlert(err.message);
+      } finally {
+        state.isBusy = false;
+        updatePrimaryCTA();
+      }
+    }
+
+    $('regenSumBtn').addEventListener('click', runSummarize);
+
+    // -----------------------------------------------------------------------
+    // Exports
+    // -----------------------------------------------------------------------
+    function buildPlainText() {
+      const title = $('lectureTitleInput').value.trim() || 'Transkrip CapScribe';
+      const lines = getVisibleBlocks().map(b => {
+        const head = `[${fmtShortTime(b.start)}]` + (b.speaker ? ` ${getSpeakerLabel(b.speaker)}:` : '');
+        return `${head}\n${b.text}`;
+      });
+      if (state.summaryText) lines.unshift(`=== RINGKASAN ===\n${state.summaryText}\n\n=== TRANSKRIP ===`);
+      if (state.bookmarks.length) lines.unshift(`Penanda: ${state.bookmarks.join(', ')}`);
+      lines.unshift(`${title}\n${'='.repeat(title.length)}`);
+      return lines.join('\n\n');
+    }
+
+    $('copyBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(buildPlainText());
+      $('copyBtn').textContent = '✓ Tersalin';
+      setTimeout(() => { $('copyBtn').textContent = '📋 Salin'; }, 1600);
+    });
+
+    $('copySummaryBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(state.summaryText || '');
+      $('copySummaryBtn').textContent = '✓ Tersalin';
+      setTimeout(() => { $('copySummaryBtn').textContent = '📋 Salin'; }, 1600);
+    });
+
+    $('txtBtn').addEventListener('click', () => {
+      const blob = new Blob([buildPlainText()], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${($('lectureTitleInput').value.trim() || 'CapScribe').replace(/\s+/g, '_')}.txt`;
+      a.click();
+    });
+
+    $('docxBtn').addEventListener('click', async () => {
+      const resp = await fetch('/api/export/docx', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: $('lectureTitleInput').value.trim() || 'Transkrip CapScribe',
+          summary: state.summaryText,
+          bookmarks: state.bookmarks,
+          blocks: getVisibleBlocks().map(b => ({
+            speaker_name: b.speaker ? getSpeakerLabel(b.speaker) : null,
+            timestamp: fmtShortTime(b.start),
+            text: b.text,
+          })),
+        }),
+      });
+      if (!resp.ok) return showAlert('Gagal mengunduh DOCX.');
+      const blob = await resp.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${($('lectureTitleInput').value.trim() || 'CapScribe').replace(/\s+/g, '_')}.docx`;
+      a.click();
+    });
+  </script>
+</body>
+</html>

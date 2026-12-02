@@ -1,0 +1,24 @@
+{
+  "corrections": {
+    "mikro kontroler": "mikrokontroler",
+    "ardu ino": "Arduino",
+    "esp 32": "ESP32"
+  },
+  "hallucination_patterns": [
+    "(?i)terima kasih telah menonton\\.?",
+    "(?i)terima kasih sudah menonton\\.?",
+    "(?i)jangan lupa (like|subscribe|komen).*?$",
+    "(?i)subtitles? by .*?$",
+    "(?i)thanks for watching\\.?",
+    "(.)\\1{6,}"
+  ],
+  "fillers": [
+    "ee+",
+    "emm+",
+    "eh+",
+    "uhh+",
+    "umm+",
+    "hmm+",
+    "anu"
+  ]
+}
