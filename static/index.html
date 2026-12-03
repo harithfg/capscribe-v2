@@ -19,6 +19,7 @@
       color: #0F172A;
       height: 100dvh;
       overflow: hidden;
+      overscroll-behavior: none;
       -webkit-tap-highlight-color: transparent;
     }
     .safe-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
@@ -61,10 +62,9 @@
     </button>
   </div>
 
-  <!-- Slide-out Side Drawer (Past Sessions / Record / Options) -->
+  <!-- Slide-out Side Drawer -->
   <div id="drawerBackdrop" class="hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] transition-opacity"></div>
   <aside id="sideDrawer" class="fixed top-0 left-0 bottom-0 z-50 w-[82%] max-w-[320px] bg-white shadow-2xl rounded-r-3xl transform -translate-x-full transition-transform duration-250 flex flex-col safe-top safe-bottom">
-    <!-- Drawer Header -->
     <div class="px-5 pt-3 pb-4 flex items-center gap-3 border-b border-slate-100">
       <div class="w-11 h-11 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md shrink-0">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -78,9 +78,7 @@
       </div>
     </div>
 
-    <!-- Drawer Content -->
     <div class="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-      <!-- Past sessions tree -->
       <div>
         <div class="flex items-center justify-between px-2 mb-2">
           <div class="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
@@ -93,22 +91,19 @@
         <div id="drawerSessionList" class="ml-3 pl-3 border-l-2 border-slate-200 space-y-1.5"></div>
       </div>
 
-      <!-- Primary Record Action -->
       <button id="drawerRecordBtn" type="button"
         class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-blue-50 text-blue-800 font-bold text-sm hover:bg-blue-100 transition-colors">
         <span>🎙</span><span>Record New Session</span>
       </button>
 
-      <!-- Options Button -->
       <button id="drawerOptionsBtn" type="button"
         class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-slate-700 font-semibold text-sm hover:bg-slate-100 transition-colors">
         <span>🎛</span><span>Options & Pengaturan</span>
       </button>
 
-      <!-- Install PWA Button -->
       <button id="installAppBtn" type="button"
-        class="hidden w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800">
-        <span>📲</span><span>Install App ke Home Screen</span>
+        class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900 text-white font-semibold text-sm transition">
+        <span>📲</span><span id="installBtnLabel">Install App ke Home Screen</span>
       </button>
     </div>
 
@@ -117,7 +112,7 @@
     </div>
   </aside>
 
-  <!-- Options Bottom Sheet / Modal -->
+  <!-- Options Bottom Sheet -->
   <div id="optionsModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[88dvh] overflow-y-auto shadow-2xl safe-bottom">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -185,13 +180,63 @@
       </div>
 
       <button id="saveOptionsBtn" type="button" class="w-full py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm">
-        Selesai
+        Simpan & Tutup
       </button>
     </div>
   </div>
 
+  <!-- In-App Dialog Modal (Replaces native prompt/confirm) -->
+  <div id="dialogModal" class="hidden fixed inset-0 z-[58] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4">
+      <h3 id="dialogTitle" class="font-extrabold text-slate-900 text-base"></h3>
+      <p id="dialogMessage" class="hidden text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+      <div id="dialogInputWrap" class="hidden space-y-2.5">
+        <input id="dialogInput" type="text"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <label id="dialogCheckboxWrap" class="hidden flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+          <input id="dialogCheckbox" type="checkbox" class="w-4 h-4 accent-blue-600" />
+          <span>Tandai sebagai ★ Dosen (Utama)</span>
+        </label>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button id="dialogCancelBtn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">Batal</button>
+        <button id="dialogConfirmBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Onboarding / Help Tutorial Modal -->
+  <div id="tutorialModal" class="hidden fixed inset-0 z-[55] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <span id="tutStepBadge" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">Langkah 1 / 4</span>
+        <button id="tutSkipBtn" type="button" class="text-xs font-semibold text-slate-400 hover:text-slate-600">Lewati</button>
+      </div>
+
+      <div class="text-center space-y-2 py-2">
+        <div id="tutIcon" class="w-14 h-14 mx-auto rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-3xl">🎙</div>
+        <h3 id="tutTitle" class="font-extrabold text-slate-900 text-lg"></h3>
+        <p id="tutDesc" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+      </div>
+
+      <div id="tutDots" class="flex justify-center gap-1.5"></div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button id="tutPrevBtn" type="button" class="hidden px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">
+          Kembali
+        </button>
+        <button id="tutNextBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold">
+          Lanjut
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[60] max-w-xs w-[90%] bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-xl text-center"></div>
+
   <!-- ==================== MAIN APP SHELL ==================== -->
-  <div class="w-full max-w-md mx-auto flex-1 flex flex-col px-4 safe-top overflow-hidden">
+  <div class="w-full max-w-md sm:max-w-xl md:max-w-2xl mx-auto flex-1 flex flex-col px-4 safe-top overflow-hidden">
 
     <!-- Top Bar -->
     <header class="flex items-center justify-between py-2 shrink-0">
@@ -204,9 +249,15 @@
 
       <div class="font-extrabold text-slate-900 text-lg tracking-tight">CapScribe</div>
 
-      <div id="statusPill" class="px-3 py-1 rounded-full bg-white border border-slate-200 shadow-sm flex items-center gap-1.5 text-xs font-bold text-slate-600">
-        <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span id="statusText">SIAP</span>
+      <div class="flex items-center gap-1.5">
+        <button id="helpTutorialBtn" type="button" aria-label="Panduan" title="Panduan Penggunaan"
+          class="w-8 h-8 rounded-full bg-white border border-blue-100 shadow-sm flex items-center justify-center text-blue-700 font-extrabold text-sm hover:bg-blue-50 active:scale-95 transition">
+          ?
+        </button>
+        <div id="statusPill" class="px-3 py-1 rounded-full bg-white border border-slate-200 shadow-sm flex items-center gap-1.5 text-xs font-bold text-slate-600">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="statusText">SIAP</span>
+        </div>
       </div>
     </header>
 
@@ -222,10 +273,8 @@
     <!-- Title & Date Row -->
     <div class="flex items-start justify-between gap-2 pt-1 shrink-0">
       <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-1.5">
-          <input id="lectureTitleInput" type="text" value="Recording_01"
-            class="bg-transparent font-extrabold text-xl text-slate-900 focus:outline-none focus:bg-white/80 focus:px-2 rounded-lg w-full truncate" />
-        </div>
+        <input id="lectureTitleInput" type="text" value="Recording_01"
+          class="bg-transparent font-extrabold text-xl text-slate-900 focus:outline-none focus:bg-white/80 focus:px-2 rounded-lg w-full truncate" />
         <div class="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
           <span id="lectureDateLabel"></span>
           <span>•</span>
@@ -234,9 +283,14 @@
           </button>
         </div>
       </div>
-      <button id="editTitleBtn" type="button" class="w-9 h-9 rounded-full hover:bg-white/80 flex items-center justify-center text-slate-500 shrink-0" title="Ubah Judul">
-        ✎
-      </button>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="editTitleBtn" type="button" class="w-9 h-9 rounded-full hover:bg-white/80 flex items-center justify-center text-slate-500" title="Ubah Judul">
+          ✎
+        </button>
+        <button id="newSessionBtn" type="button" class="px-2.5 py-1.5 rounded-full bg-white border border-blue-100 shadow-sm text-[11px] font-bold text-blue-700 hover:bg-blue-50" title="Mulai Rekaman Baru">
+          + Baru
+        </button>
+      </div>
     </div>
 
     <!-- Big Timer & Symmetric Waveform -->
@@ -244,13 +298,11 @@
       <div id="recTimer" class="font-mono text-4xl sm:text-[42px] font-extrabold tracking-tight text-slate-900 leading-none">
         00:00:00
       </div>
-      <!-- 21 Symmetric Waveform Bars -->
       <div id="waveformBars" class="h-11 mt-3 flex items-center justify-center gap-[4px]" aria-hidden="true"></div>
     </div>
 
-    <!-- Center Card: Voice Monitor / Transcript / Summary -->
+    <!-- Center Card -->
     <main class="flex-1 min-h-0 bg-white rounded-3xl border border-blue-100/90 shadow-sm flex flex-col overflow-hidden">
-      <!-- Card Header -->
       <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-1.5">
           <span id="cardModeLabel" class="text-[11px] font-extrabold tracking-wider uppercase text-slate-500">VOICE MONITOR</span>
@@ -259,12 +311,17 @@
             <button id="viewSumBtn" type="button" class="px-2.5 py-0.5 rounded-md text-[11px] font-bold text-slate-600">Ringkasan</button>
           </div>
         </div>
-        <button id="micModePill" type="button" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold">
-          Raw Mic (Akurat)
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button id="enterDimBtn" type="button" class="hidden px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-semibold">
+            🌙 Hemat Layar
+          </button>
+          <button id="micModePill" type="button" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold">
+            Raw Mic (Akurat)
+          </button>
+        </div>
       </div>
 
-      <!-- Progress Bars (Transcribe / Summarize) -->
+      <!-- Progress Bar -->
       <div id="progressPanel" class="hidden px-4 py-2.5 bg-blue-50 border-b border-blue-100 space-y-1.5 shrink-0">
         <div class="flex items-center justify-between text-xs font-bold text-blue-900">
           <span id="progressStageText">Memproses...</span>
@@ -276,13 +333,11 @@
         <div id="progressSubText" class="text-[11px] text-blue-700"></div>
       </div>
 
-      <!-- Error / Notice Strip -->
       <div id="alertStrip" class="hidden mx-4 mt-3 rounded-xl px-3 py-2 text-xs shrink-0"></div>
 
-      <!-- Card Body (Scrollable) -->
       <div id="cardBody" class="flex-1 overflow-y-auto px-4 py-3 space-y-3">
 
-        <!-- View 1: Pre-transcribe Monitor / Audio Preview -->
+        <!-- View 1: Monitor / Audio Preview -->
         <div id="monitorView" class="space-y-3">
           <div id="voiceCueBox" class="rounded-2xl bg-slate-50 border border-slate-100 p-3.5 text-sm text-slate-600 leading-relaxed">
             Tekan tombol biru di bawah untuk mulai merekam kuliah, atau tekan ikon 📁 di kanan untuk unggah file audio.
@@ -297,16 +352,29 @@
           </div>
 
           <div id="bookmarksBox" class="hidden space-y-1.5">
-            <div class="text-[11px] font-bold uppercase text-slate-400">🔖 Penanda Momen Penting</div>
+            <div class="text-[11px] font-bold uppercase text-slate-400">🔖 Penanda Momen (Ketuk untuk putar)</div>
             <div id="bookmarkChips" class="flex flex-wrap gap-1.5"></div>
           </div>
         </div>
 
         <!-- View 2: Transcript Reader -->
         <div id="transcriptView" class="hidden space-y-3">
-          <!-- Mini Player + Focus Dosen + Speaker Chips -->
           <div class="space-y-2 pb-2 border-b border-slate-100">
             <audio id="readerAudio" controls class="w-full h-8"></audio>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="engineBadgeLine" class="text-[11px] font-semibold text-slate-400"></span>
+              <div class="flex items-center gap-1">
+                <button id="fontDownBtn" type="button" class="px-2 py-0.5 rounded border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-50">A-</button>
+                <button id="fontUpBtn" type="button" class="px-2 py-0.5 rounded border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-50">A+</button>
+              </div>
+            </div>
+
+            <input id="transcriptSearch" type="search" placeholder="🔍 Cari kata di dalam transkrip..."
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+
+            <div id="readerBookmarksRow" class="hidden flex flex-wrap gap-1.5 pt-0.5"></div>
+
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div id="speakerChips" class="flex flex-wrap gap-1.5"></div>
               <button id="focusDosenBtn" type="button"
@@ -315,8 +383,9 @@
               </button>
             </div>
           </div>
+
           <div id="transcriptList" class="space-y-2.5"></div>
-          <!-- Export Strip -->
+
           <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
             <button id="copyBtn" type="button" class="flex-1 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">📋 Salin</button>
             <button id="txtBtn" type="button" class="flex-1 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">⬇ .TXT</button>
@@ -339,22 +408,19 @@
       </div>
     </main>
 
-    <!-- Bottom Transport Controls + Primary Pill -->
+    <!-- Bottom Transport Controls (Zero Layout Shift) -->
     <footer class="pt-3 safe-bottom space-y-3 shrink-0">
       <div class="flex items-center justify-center gap-6">
-        <!-- Pause / Resume (or Dim Screen shortcut when recording? Let's put Pause/Resume here!) -->
         <button id="pauseBtn" type="button" disabled title="Jeda / Lanjutkan"
           class="w-12 h-12 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-700 disabled:opacity-40 active:scale-95 transition">
           <span id="pauseIcon" class="text-sm font-black">⏸</span>
         </button>
 
-        <!-- Hero Record / Stop Button -->
         <button id="recordBtn" type="button" aria-label="Rekam atau Berhenti"
           class="relative w-16 h-16 rounded-full bg-white border-[4px] border-blue-500 shadow-lg flex items-center justify-center active:scale-95 transition">
           <span id="recInnerShape" class="w-6 h-6 rounded-full bg-blue-600 transition-all"></span>
         </button>
 
-        <!-- Right Circle: Bookmark (during recording) OR Upload File (when idle) -->
         <input id="fileInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg" class="hidden" />
         <button id="rightActionBtn" type="button" title="Unggah Audio / Tandai Momen"
           class="w-12 h-12 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-700 active:scale-95 transition">
@@ -362,14 +428,6 @@
         </button>
       </div>
 
-      <!-- Mode Hemat Layar pill while recording -->
-      <div id="dimShortcutWrap" class="hidden text-center">
-        <button id="enterDimBtn" type="button" class="px-3.5 py-1 rounded-full bg-slate-900 text-white text-[11px] font-semibold">
-          🌙 Mode Hemat Layar (Tetap Rekam)
-        </button>
-      </div>
-
-      <!-- Full-width Bottom Pill Button -->
       <button id="primaryCtaBtn" type="button" disabled
         class="w-full py-3.5 rounded-full bg-blue-700 hover:bg-blue-800 disabled:bg-slate-300 disabled:text-slate-500 text-white font-bold text-sm shadow-md active:scale-[0.99] transition flex items-center justify-center gap-2">
         <span id="primaryCtaLabel">Rekam atau unggah audio dulu</span>
@@ -379,8 +437,12 @@
   </div>
 
   <script>
+    const SETTINGS_KEY = 'capscribe_prefs_v1';
+    const FONT_CLASSES = ['text-xs', 'text-[13.5px]', 'text-[15.5px]', 'text-lg'];
+
     const state = {
       lang: 'id',
+      fontIdx: 1,
       currentRecordId: null,
       audioBlob: null,
       audioName: 'rekaman.webm',
@@ -396,6 +458,7 @@
       analyserId: null,
       wakeLock: null,
       deferredInstall: null,
+      isAppInstalled: false,
       bookmarks: [],
       blocks: [],
       speakers: [],
@@ -411,7 +474,237 @@
 
     const $ = (id) => document.getElementById(id);
 
-    // Build 21 symmetric waveform bars
+    // -----------------------------------------------------------------------
+    // Toast, Adaptive Install PWA & First-Time / '?' Tutorial
+    // -----------------------------------------------------------------------
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toastBanner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function isRunningAsPWA() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function updateInstallButtonUI() {
+      const btn = $('installAppBtn');
+      const lbl = $('installBtnLabel');
+      if (isRunningAsPWA() || state.isAppInstalled) {
+        btn.className = 'w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-100 text-slate-400 border border-slate-200 font-semibold text-sm cursor-default';
+        lbl.textContent = '✓ Aplikasi sudah ditambahkan';
+      } else {
+        btn.className = 'w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800 transition';
+        lbl.textContent = '📲 Install App ke Home Screen';
+      }
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      state.deferredInstall = e;
+      updateInstallButtonUI();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      state.isAppInstalled = true;
+      state.deferredInstall = null;
+      updateInstallButtonUI();
+      showToast('Aplikasi sudah ditambahkan.');
+    });
+
+    $('installAppBtn').addEventListener('click', async () => {
+      if (isRunningAsPWA() || state.isAppInstalled) {
+        showToast('Aplikasi sudah ditambahkan ke Home Screen.');
+        return;
+      }
+      if (state.deferredInstall) {
+        state.deferredInstall.prompt();
+        const choice = await state.deferredInstall.userChoice;
+        if (choice.outcome === 'accepted') state.isAppInstalled = true;
+        state.deferredInstall = null;
+        updateInstallButtonUI();
+        return;
+      }
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      if (isIOS) {
+        showToast('Di iPhone Safari: ketuk Share (↑) di bawah → pilih "Add to Home Screen".');
+      } else {
+        showToast('Ketuk menu browser (⋮) di pojok kanan atas → pilih "Install app".');
+      }
+    });
+
+    updateInstallButtonUI();
+
+    const TUTORIAL_STEPS = [
+      {
+        icon: '🎛',
+        title: 'Atur Topik & Bahasa',
+        desc: 'Buka menu ☰ → Options untuk mengisi istilah kuliah (membantu akurasi kata teknis) dan memilih bahasa. Pengaturan tersimpan otomatis. Biarkan "Raw Mic" aktif agar pembicara lebih akurat.',
+      },
+      {
+        icon: '🎙',
+        title: 'Rekam & Tandai Momen Penting',
+        desc: 'Tekan tombol biru di bawah untuk merekam, ⏸ untuk jeda, dan 🔖 untuk menandai bagian penting (bisa diketuk nanti untuk lompat audio). Gunakan "🌙 Hemat Layar" saat kuliah dan jangan kunci layar HP.',
+      },
+      {
+        icon: '✨',
+        title: 'Transkrip, Fokus Dosen & Summary',
+        desc: 'Tekan "Transcribe Recording" setelah selesai. Ketuk paragraf untuk memutar audio di detik itu, ketuk nama pembicara untuk menandai ★ Dosen, lalu tekan "Summary" untuk ringkasan belajar.',
+      },
+      {
+        icon: '📂',
+        title: 'Riwayat Offline & Install App',
+        desc: 'Semua rekaman dan transkrip otomatis tersimpan lokal di menu ☰ (Past sessions) — tetap bisa diputar dan dibaca meski tanpa internet. Install ke Home Screen lewat menu ☰.',
+      },
+    ];
+
+    let tutIdx = 0;
+    function renderTutorialStep() {
+      const s = TUTORIAL_STEPS[tutIdx];
+      $('tutStepBadge').textContent = `Langkah ${tutIdx + 1} / ${TUTORIAL_STEPS.length}`;
+      $('tutIcon').textContent = s.icon;
+      $('tutTitle').textContent = s.title;
+      $('tutDesc').textContent = s.desc;
+      $('tutPrevBtn').classList.toggle('hidden', tutIdx === 0);
+      $('tutNextBtn').textContent = tutIdx === TUTORIAL_STEPS.length - 1 ? 'Mulai Pakai!' : 'Lanjut';
+      $('tutDots').innerHTML = TUTORIAL_STEPS.map((_, i) =>
+        `<span class="h-1.5 rounded-full transition-all ${i === tutIdx ? 'w-5 bg-blue-600' : 'w-1.5 bg-slate-200'}"></span>`
+      ).join('');
+    }
+
+    function openTutorial(startIndex = 0) {
+      tutIdx = startIndex;
+      renderTutorialStep();
+      $('tutorialModal').classList.remove('hidden');
+    }
+
+    function closeTutorial() {
+      $('tutorialModal').classList.add('hidden');
+      localStorage.setItem('capscribe_seen_tutorial', '1');
+    }
+
+    $('helpTutorialBtn').addEventListener('click', () => openTutorial(0));
+    $('tutSkipBtn').addEventListener('click', closeTutorial);
+    $('tutPrevBtn').addEventListener('click', () => {
+      if (tutIdx > 0) { tutIdx--; renderTutorialStep(); }
+    });
+    $('tutNextBtn').addEventListener('click', () => {
+      if (tutIdx < TUTORIAL_STEPS.length - 1) { tutIdx++; renderTutorialStep(); }
+      else closeTutorial();
+    });
+
+    if (!localStorage.getItem('capscribe_seen_tutorial')) {
+      setTimeout(() => openTutorial(0), 400);
+    }
+
+    // -----------------------------------------------------------------------
+    // In-App Modals (replaces native confirm/prompt)
+    // -----------------------------------------------------------------------
+    function openConfirmModal(title, message, confirmLabel = 'Hapus', danger = true) {
+      return new Promise((resolve) => {
+        $('dialogTitle').textContent = title;
+        $('dialogMessage').textContent = message;
+        $('dialogMessage').classList.remove('hidden');
+        $('dialogInputWrap').classList.add('hidden');
+        $('dialogConfirmBtn').textContent = confirmLabel;
+        $('dialogConfirmBtn').className = danger
+          ? 'flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold'
+          : 'flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold';
+        $('dialogModal').classList.remove('hidden');
+
+        const cleanup = (val) => {
+          $('dialogModal').classList.add('hidden');
+          $('dialogConfirmBtn').onclick = null;
+          $('dialogCancelBtn').onclick = null;
+          resolve(val);
+        };
+        $('dialogConfirmBtn').onclick = () => cleanup(true);
+        $('dialogCancelBtn').onclick = () => cleanup(false);
+      });
+    }
+
+    function openSpeakerModal(currentName, isPrimary) {
+      return new Promise((resolve) => {
+        $('dialogTitle').textContent = 'Ubah Pembicara';
+        $('dialogMessage').classList.add('hidden');
+        $('dialogInputWrap').classList.remove('hidden');
+        $('dialogCheckboxWrap').classList.remove('hidden');
+        $('dialogInput').value = currentName;
+        $('dialogCheckbox').checked = isPrimary;
+        $('dialogConfirmBtn').textContent = 'Simpan';
+        $('dialogConfirmBtn').className = 'flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold';
+        $('dialogModal').classList.remove('hidden');
+        setTimeout(() => { $('dialogInput').focus(); $('dialogInput').select(); }, 50);
+
+        const cleanup = (val) => {
+          $('dialogModal').classList.add('hidden');
+          $('dialogCheckboxWrap').classList.add('hidden');
+          $('dialogConfirmBtn').onclick = null;
+          $('dialogCancelBtn').onclick = null;
+          resolve(val);
+        };
+        $('dialogConfirmBtn').onclick = () => cleanup({
+          name: $('dialogInput').value.trim(),
+          makePrimary: $('dialogCheckbox').checked,
+        });
+        $('dialogCancelBtn').onclick = () => cleanup(null);
+      });
+    }
+
+    window.addEventListener('beforeunload', (e) => {
+      const rec = state.mediaRecorder && (state.mediaRecorder.state === 'recording' || state.mediaRecorder.state === 'paused');
+      if (rec || state.isBusy) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // Persistent User Preferences (localStorage)
+    // -----------------------------------------------------------------------
+    function savePrefs() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+          lang: state.lang,
+          terms: $('termsInput').value,
+          diarize: $('diarizeToggle').checked,
+          expectedSpeakers: $('expectedSpeakersSelect').value,
+          noiseFilter: $('noiseFilterToggle').checked,
+          engine: $('engineSelect').value,
+          fontIdx: state.fontIdx,
+        }));
+      } catch (_) {}
+    }
+
+    function loadPrefs() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (p.terms !== undefined) $('termsInput').value = p.terms;
+        if (p.lang) setLanguagePill(p.lang, false);
+        if (typeof p.diarize === 'boolean') $('diarizeToggle').checked = p.diarize;
+        if (p.expectedSpeakers) $('expectedSpeakersSelect').value = p.expectedSpeakers;
+        if (typeof p.noiseFilter === 'boolean') $('noiseFilterToggle').checked = p.noiseFilter;
+        if (p.engine) $('engineSelect').value = p.engine;
+        if (typeof p.fontIdx === 'number') state.fontIdx = Math.max(0, Math.min(FONT_CLASSES.length - 1, p.fontIdx));
+      } catch (_) {}
+    }
+
+    ['termsInput', 'diarizeToggle', 'expectedSpeakersSelect', 'noiseFilterToggle', 'engineSelect'].forEach(id => {
+      $(id).addEventListener('change', savePrefs);
+    });
+
+    // -----------------------------------------------------------------------
+    // Symmetric Waveform Bars
+    // -----------------------------------------------------------------------
     const BAR_COUNT = 21;
     const BASE_HEIGHTS = [16, 22, 30, 42, 32, 54, 72, 46, 86, 62, 100, 62, 86, 46, 72, 54, 32, 42, 30, 22, 16];
     const wfWrap = $('waveformBars');
@@ -430,28 +723,6 @@
         b.style.height = `${Math.max(16, BASE_HEIGHTS[i] * 0.38)}%`;
       });
     }
-
-    // -----------------------------------------------------------------------
-    // PWA & Install
-    // -----------------------------------------------------------------------
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
-    }
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      state.deferredInstall = e;
-      $('installAppBtn').classList.remove('hidden');
-      $('installAppBtn').classList.add('flex');
-    });
-
-    $('installAppBtn').addEventListener('click', async () => {
-      if (!state.deferredInstall) return;
-      state.deferredInstall.prompt();
-      await state.deferredInstall.userChoice;
-      state.deferredInstall = null;
-      $('installAppBtn').classList.add('hidden');
-    });
 
     // -----------------------------------------------------------------------
     // Drawer & Options Sheet
@@ -473,6 +744,7 @@
       $('optionsModal').classList.remove('hidden');
     }
     function closeOptions() {
+      savePrefs();
       $('optionsModal').classList.add('hidden');
       updateMicModeUI();
     }
@@ -643,7 +915,8 @@
         });
         row.querySelector('.del-btn').addEventListener('click', async (e) => {
           e.stopPropagation();
-          if (!confirm(`Hapus "${rec.title}"?`)) return;
+          const ok = await openConfirmModal('Hapus Rekaman?', `Sesi "${rec.title}" akan dihapus permanen dari perangkat ini.`);
+          if (!ok) return;
           await deleteLecture(rec.id);
           if (state.currentRecordId === rec.id) resetWorkspace();
           renderDrawerSessions();
@@ -653,9 +926,12 @@
     }
 
     $('historySearch').addEventListener('input', () => renderDrawerSessions());
-    $('drawerRecordBtn').addEventListener('click', () => {
+    $('drawerRecordBtn').addEventListener('click', () => { resetWorkspace(); closeDrawer(); });
+    $('newSessionBtn').addEventListener('click', () => {
+      const rec = state.mediaRecorder && (state.mediaRecorder.state === 'recording' || state.mediaRecorder.state === 'paused');
+      if (rec || state.isBusy) { showToast('Selesaikan rekaman/proses saat ini dulu.'); return; }
       resetWorkspace();
-      closeDrawer();
+      showToast('Siap untuk rekaman baru.');
     });
 
     // -----------------------------------------------------------------------
@@ -679,6 +955,19 @@
       const m = Math.floor(s / 60);
       const r = s % 60;
       return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function parseBookmarkSec(bm) {
+      if (typeof bm === 'object' && bm !== null) return Number(bm.sec) || 0;
+      const parts = String(bm).split(':').map(Number);
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      return 0;
+    }
+
+    function bookmarkLabel(bm) {
+      if (typeof bm === 'object' && bm !== null) return bm.label || fmtShortTime(bm.sec || 0);
+      return String(bm);
     }
 
     function showAlert(msg, kind = 'error') {
@@ -721,7 +1010,7 @@
         : 'px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold';
     }
 
-    function setLanguagePill(lang) {
+    function setLanguagePill(lang, persist = true) {
       state.lang = lang;
       document.querySelectorAll('.lang-btn').forEach(b => {
         b.className = b.dataset.lang === lang
@@ -729,6 +1018,7 @@
           : 'lang-btn py-1.5 rounded-lg text-xs font-bold text-slate-600';
       });
       $('activeLangTag').textContent = lang === 'en' ? '🇬🇧 EN' : lang === 'multi' ? '🌐 Campuran' : '🇮🇩 ID';
+      if (persist) savePrefs();
     }
     document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => setLanguagePill(b.dataset.lang)));
 
@@ -759,9 +1049,8 @@
       }
     }
 
-    // -----------------------------------------------------------------------
-    // Init Date & Server Health
-    // -----------------------------------------------------------------------
+    loadPrefs();
+    updateMicModeUI();
     $('lectureDateLabel').textContent = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
     getAllLectures().then(rows => {
       $('lectureTitleInput').value = `Recording_${String(rows.length + 1).padStart(2, '0')}`;
@@ -821,7 +1110,7 @@
     document.addEventListener('visibilitychange', () => {
       const rec = state.mediaRecorder && state.mediaRecorder.state === 'recording';
       if (document.visibilityState === 'hidden' && rec) {
-        showAlert('Anda sempat keluar aplikasi saat merekam. Gunakan Mode Hemat Layar & jangan kunci layar.', 'warn');
+        showAlert('Anda sempat keluar aplikasi saat merekam. Gunakan "🌙 Hemat Layar" & jangan kunci layar.', 'warn');
       } else if (document.visibilityState === 'visible' && rec) {
         acquireWakeLock();
       }
@@ -831,7 +1120,7 @@
     $('exitDimBtn').addEventListener('click', () => $('dimOverlay').classList.add('hidden'));
 
     // -----------------------------------------------------------------------
-    // Recording Pipeline (128kbps Mono Raw Mic + Read-only Visualizer)
+    // Recording Pipeline
     // -----------------------------------------------------------------------
     function pickMimeType() {
       for (const t of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg']) {
@@ -850,7 +1139,7 @@
       releaseWakeLock();
       setIdleWaveform();
       $('dimOverlay').classList.add('hidden');
-      $('dimShortcutWrap').classList.add('hidden');
+      $('enterDimBtn').classList.add('hidden');
     }
 
     async function setupVisualizerAndOptionalFilter(rawStream, useNoiseFilter) {
@@ -1012,7 +1301,7 @@
         $('recInnerShape').className = 'w-5 h-5 rounded-md bg-blue-600 transition-all';
         $('pauseBtn').disabled = typeof recorder.pause !== 'function';
         $('rightActionIcon').textContent = '🔖';
-        $('dimShortcutWrap').classList.remove('hidden');
+        $('enterDimBtn').classList.remove('hidden');
         $('audioPreviewBox').classList.add('hidden');
         $('bookmarksBox').classList.add('hidden');
         $('voiceCueBox').textContent = '🎙 Merekam audio kuliah (128 kbps)... Tekan 🔖 untuk menandai momen penting.';
@@ -1043,9 +1332,10 @@
     $('rightActionBtn').addEventListener('click', () => {
       const rec = state.mediaRecorder;
       if (rec && (rec.state === 'recording' || rec.state === 'paused')) {
-        const mark = `${fmtShortTime(state.seconds)}`;
-        state.bookmarks.push(mark);
+        const bm = { sec: state.seconds, label: fmtShortTime(state.seconds) };
+        state.bookmarks.push(bm);
         renderBookmarks();
+        showToast(`🔖 Ditandai di ${bm.label}`);
       } else if (!state.isBusy) {
         $('fileInput').click();
       }
@@ -1058,15 +1348,37 @@
       e.target.value = '';
     });
 
+    function createBookmarkButton(bm, audioElId) {
+      const sec = parseBookmarkSec(bm);
+      const label = bookmarkLabel(bm);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold transition';
+      btn.textContent = `🔖 ▶ ${label}`;
+      btn.title = `Putar dari ${label}`;
+      btn.addEventListener('click', () => {
+        const aud = $(audioElId);
+        if (aud && aud.src) {
+          aud.currentTime = Math.max(0, sec);
+          aud.play().catch(() => {});
+        }
+      });
+      return btn;
+    }
+
     function renderBookmarks() {
       if (!state.bookmarks.length) {
         $('bookmarksBox').classList.add('hidden');
+        $('readerBookmarksRow').classList.add('hidden');
         return;
       }
       $('bookmarksBox').classList.remove('hidden');
-      $('bookmarkChips').innerHTML = state.bookmarks.map(bm =>
-        `<span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">🔖 ${escapeHtml(bm)}</span>`
-      ).join('');
+      $('bookmarkChips').innerHTML = '';
+      state.bookmarks.forEach(bm => $('bookmarkChips').appendChild(createBookmarkButton(bm, 'audioPreview')));
+
+      $('readerBookmarksRow').classList.remove('hidden');
+      $('readerBookmarksRow').innerHTML = '';
+      state.bookmarks.forEach(bm => $('readerBookmarksRow').appendChild(createBookmarkButton(bm, 'readerAudio')));
     }
 
     // -----------------------------------------------------------------------
@@ -1116,7 +1428,7 @@
       state.durationSec = rec.durationSec || 0;
       state.bookmarks = rec.bookmarks || [];
       state.lang = rec.lang || 'id';
-      setLanguagePill(state.lang);
+      setLanguagePill(state.lang, false);
       if (rec.terms !== undefined) $('termsInput').value = rec.terms;
       $('diarizeToggle').checked = rec.diarize !== false;
 
@@ -1134,11 +1446,14 @@
       state.notice = rec.notice || '';
       state.summaryText = rec.summaryText || '';
       state.focusDosenOnly = false;
+      $('transcriptSearch').value = '';
 
       setStatusPill('saved');
       showAlert(state.notice, 'warn');
+      renderBookmarks();
 
       if (rec.transcribed && state.blocks.length) {
+        renderEngineMeta();
         renderSpeakerChips();
         renderTranscript();
         if (state.summaryText) $('summaryCard').innerHTML = formatSummaryHtml(state.summaryText);
@@ -1146,7 +1461,6 @@
       } else {
         $('audioPreviewBox').classList.remove('hidden');
         $('voiceCueBox').textContent = 'Audio siap! Tekan tombol "Transcribe Recording" di bawah untuk menghasilkan teks & pisahkan pembicara.';
-        renderBookmarks();
         switchCardView('monitor');
       }
       updatePrimaryCTA();
@@ -1160,12 +1474,15 @@
       state.speakers = [];
       state.bookmarks = [];
       state.summaryText = '';
+      state.engineUsed = '';
       state.notice = '';
       $('lectureTitleInput').value = `Recording_${String(all.length + 1).padStart(2, '0')}`;
       $('lectureDateLabel').textContent = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
       $('recTimer').textContent = '00:00:00';
       $('audioPreviewBox').classList.add('hidden');
       $('bookmarksBox').classList.add('hidden');
+      $('readerBookmarksRow').classList.add('hidden');
+      $('transcriptSearch').value = '';
       $('voiceCueBox').textContent = 'Tekan tombol biru di bawah untuk mulai merekam kuliah, atau tekan ikon 📁 di kanan untuk unggah file audio.';
       setStatusPill('idle');
       showAlert('');
@@ -1208,22 +1525,42 @@
     });
 
     // -----------------------------------------------------------------------
-    // Transcript Rendering, Tap-to-Seek, Speaker Rename & Focus Dosen
+    // Transcript Rendering, Search, Font Size, Tap-to-Seek, Speaker Chips
     // -----------------------------------------------------------------------
+    function renderEngineMeta() {
+      const parts = [];
+      if (state.engineUsed) parts.push(state.engineUsed);
+      if (state.durationSec) parts.push(fmtShortTime(state.durationSec));
+      if (state.blocks.length) parts.push(`${state.blocks.length} paragraf`);
+      $('engineBadgeLine').textContent = parts.join(' • ');
+    }
+
     function getSpeakerLabel(spk) {
       if (spk == null) return '';
       return state.speakerNames[spk] || `Pembicara ${spk}`;
     }
 
     function getVisibleBlocks() {
-      if (!state.focusDosenOnly || state.primarySpeaker == null) return state.blocks;
-      return state.blocks.filter(b => b.speaker === state.primarySpeaker);
+      let list = state.blocks;
+      if (state.focusDosenOnly && state.primarySpeaker != null) {
+        list = list.filter(b => b.speaker === state.primarySpeaker);
+      }
+      const q = $('transcriptSearch').value.trim().toLowerCase();
+      if (q) {
+        list = list.filter(b => (b.text || '').toLowerCase().includes(q));
+      }
+      return list;
     }
 
     function renderTranscript() {
       const visible = getVisibleBlocks();
       const list = $('transcriptList');
       list.innerHTML = '';
+      if (!visible.length) {
+        list.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">Tidak ada paragraf yang cocok.</div>';
+        return;
+      }
+      const fontCls = FONT_CLASSES[state.fontIdx] || FONT_CLASSES[1];
       visible.forEach(b => {
         const spk = b.speaker;
         const colorClass = spk ? `spk-${(spk - 1) % 6}` : 'spk-0';
@@ -1238,7 +1575,7 @@
             ${spk ? `<span class="font-bold text-xs" style="color:var(--c)">${isDosen ? '★ ' : ''}${escapeHtml(getSpeakerLabel(spk))}</span>` : '<span></span>'}
             <span class="text-[11px] text-slate-500 font-mono">▶ ${fmtShortTime(b.start)}</span>
           </div>
-          <p class="text-slate-800 text-[13.5px] leading-relaxed">${escapeHtml(b.text)}</p>
+          <p class="text-slate-800 ${fontCls} leading-relaxed">${escapeHtml(b.text)}</p>
         `;
         card.addEventListener('click', () => {
           const aud = $('readerAudio');
@@ -1250,6 +1587,14 @@
         list.appendChild(card);
       });
     }
+
+    $('transcriptSearch').addEventListener('input', renderTranscript);
+    $('fontDownBtn').addEventListener('click', () => {
+      if (state.fontIdx > 0) { state.fontIdx--; savePrefs(); renderTranscript(); }
+    });
+    $('fontUpBtn').addEventListener('click', () => {
+      if (state.fontIdx < FONT_CLASSES.length - 1) { state.fontIdx++; savePrefs(); renderTranscript(); }
+    });
 
     function renderSpeakerChips() {
       const wrap = $('speakerChips');
@@ -1273,16 +1618,14 @@
           isPrimary ? 'bg-blue-50 border-blue-400 text-blue-800' : 'bg-slate-50 border-slate-200 text-slate-700'
         }`;
         chip.textContent = `${isPrimary ? '★' : '☆'} ${getSpeakerLabel(spk)}`;
-        chip.title = 'Ketuk untuk ubah nama / tandai sebagai Dosen';
-        chip.addEventListener('click', () => {
-          const next = prompt(`Ubah nama untuk "${getSpeakerLabel(spk)}" (kosongkan jika hanya ingin menandai sebagai Dosen):`, getSpeakerLabel(spk));
-          if (next !== null) {
-            if (next.trim()) state.speakerNames[spk] = next.trim();
-            state.primarySpeaker = spk;
-            renderSpeakerChips();
-            renderTranscript();
-            updateCurrentLectureInDB({ primarySpeaker: spk, speakerNames: state.speakerNames });
-          }
+        chip.addEventListener('click', async () => {
+          const res = await openSpeakerModal(getSpeakerLabel(spk), isPrimary);
+          if (!res) return;
+          if (res.name) state.speakerNames[spk] = res.name;
+          if (res.makePrimary) state.primarySpeaker = spk;
+          renderSpeakerChips();
+          renderTranscript();
+          updateCurrentLectureInDB({ primarySpeaker: state.primarySpeaker, speakerNames: state.speakerNames });
         });
         wrap.appendChild(chip);
       });
@@ -1295,7 +1638,7 @@
     });
 
     // -----------------------------------------------------------------------
-    // Primary CTA Handler: Transcribe <-> Summary
+    // Primary CTA: Transcribe <-> Summary
     // -----------------------------------------------------------------------
     $('primaryCtaBtn').addEventListener('click', () => {
       if (!state.audioBlob || state.isBusy) return;
@@ -1425,6 +1768,8 @@
         });
 
         showAlert(state.notice, 'warn');
+        renderEngineMeta();
+        renderBookmarks();
         renderSpeakerChips();
         renderTranscript();
         switchCardView('transcript');
@@ -1450,7 +1795,9 @@
     }
 
     async function runSummarize() {
-      const blocksToSum = getVisibleBlocks();
+      const blocksToSum = state.focusDosenOnly && state.primarySpeaker != null
+        ? state.blocks.filter(b => b.speaker === state.primarySpeaker)
+        : state.blocks;
       if (!blocksToSum.length) return;
       state.isBusy = true;
       showAlert('');
@@ -1521,7 +1868,7 @@
         return `${head}\n${b.text}`;
       });
       if (state.summaryText) lines.unshift(`=== RINGKASAN ===\n${state.summaryText}\n\n=== TRANSKRIP ===`);
-      if (state.bookmarks.length) lines.unshift(`Penanda: ${state.bookmarks.join(', ')}`);
+      if (state.bookmarks.length) lines.unshift(`Penanda: ${state.bookmarks.map(bookmarkLabel).join(', ')}`);
       lines.unshift(`${title}\n${'='.repeat(title.length)}`);
       return lines.join('\n\n');
     }
@@ -1553,7 +1900,7 @@
         body: JSON.stringify({
           title: $('lectureTitleInput').value.trim() || 'Transkrip CapScribe',
           summary: state.summaryText,
-          bookmarks: state.bookmarks,
+          bookmarks: state.bookmarks.map(bookmarkLabel),
           blocks: getVisibleBlocks().map(b => ({
             speaker_name: b.speaker ? getSpeakerLabel(b.speaker) : null,
             timestamp: fmtShortTime(b.start),
