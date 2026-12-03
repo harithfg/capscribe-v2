@@ -105,6 +105,11 @@
         class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900 text-white font-semibold text-sm transition">
         <span>📲</span><span id="installBtnLabel">Install App ke Home Screen</span>
       </button>
+      
+      <button id="checkUpdateBtn" type="button"
+        class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">
+        <span>🔄</span><span id="checkUpdateLabel">Cek Update Aplikasi</span>
+      </button>
     </div>
 
     <div id="drawerStorageInfo" class="px-5 py-3 border-t border-slate-100 text-[11px] text-slate-400">
@@ -502,8 +507,26 @@
       }
     }
 
+    let swReg = null;
+    const hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((reg) => {
+        swReg = reg;
+        reg.update().catch(() => {});
+      }).catch(() => {});
+
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || refreshing) return;
+        const recActive = state.mediaRecorder && (state.mediaRecorder.state === 'recording' || state.mediaRecorder.state === 'paused');
+        if (!recActive && !state.isBusy) {
+          refreshing = true;
+          showToast('✨ Versi baru tersedia, memuat ulang...');
+          setTimeout(() => window.location.reload(), 700);
+        } else {
+          showToast('✨ Update siap — tekan "Cek Update" setelah selesai merekam.');
+        }
+      });
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
